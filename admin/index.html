@@ -56,7 +56,7 @@ button.sm{font-size:12.5px;padding:6px 9px}
 </div></section></div>
 
 <div id="app" hidden>
-  <div class="tabs"><button data-tab="form" class="on">New / edit ad</button><button data-tab="list">All ads</button><button data-tab="reports">Reports</button></div>
+  <div class="tabs"><button data-tab="form" class="on">New / edit ad</button><button data-tab="list">All ads</button><button data-tab="bul">Bulletin</button><button data-tab="reports">Reports</button></div>
 
   <section id="tab-form">
     <div class="mt"><div><small>Waiting for YES</small><b id="mW">0</b></div><div><small>Live ads</small><b id="mL">0</b></div><div><small>Reports</small><b id="mR">0</b></div></div>
@@ -110,6 +110,26 @@ button.sm{font-size:12.5px;padding:6px 9px}
     <div class="chips" id="chips"></div>
     <input id="lq" placeholder="Search name, area, phone" style="margin-bottom:10px">
     <div id="list"></div>
+  </section>
+
+  <section id="tab-bul" hidden>
+    <div class="card">
+      <div class="row"><b id="bTitle">New notice</b><span class="pill s-draft" id="bStatus" style="margin-left:auto">Not posted</span></div>
+      <div class="hint">Any legal local notice. Shows in the Bulletin tab, newest first.</div>
+      <label>Title *</label><input id="b-title" placeholder="Water cut tomorrow, 10 AM to 6 PM">
+      <label>Details</label><textarea id="b-body" placeholder="Nallasopara West and Achole Road area. Please store water tonight."></textarea>
+      <div class="two"><div><label>Area name</label><input id="b-area" placeholder="Nallasopara W"></div><div><label>Contact number (optional)</label><input id="b-phone" inputmode="numeric" maxlength="10" placeholder="Shows a Call button"></div></div>
+      <label>Location (optional · empty = show to everyone)</label>
+      <div class="two"><input id="b-loc" placeholder="19.4185, 72.8170 or Maps link"><button id="bMyLoc" type="button" style="flex:0 0 auto"><i class="ti ti-current-location" aria-hidden="true"></i> This phone</button></div>
+      <label>Show until (optional · it hides itself after this date)</label><input id="b-until" type="date">
+      <div class="trb"><div class="trh">हिंदी (optional)</div><label>Title</label><input id="btr-hi-title"><label>Details</label><textarea id="btr-hi-body"></textarea></div>
+      <div class="trb"><div class="trh">मराठी (optional)</div><label>Title</label><input id="btr-mr-title"><label>Details</label><textarea id="btr-mr-body"></textarea></div>
+      <div class="trb"><div class="trh">ગુજરાતી (optional)</div><label>Title</label><input id="btr-gu-title"><label>Details</label><textarea id="btr-gu-body"></textarea></div>
+      <div class="err" id="berr"></div>
+      <div class="two" style="margin-top:10px"><button id="bClear" type="button">Clear form</button><button id="bPost" class="pri" type="button"><i class="ti ti-send" aria-hidden="true"></i> Post notice</button></div>
+    </div>
+    <div style="font-weight:600;margin:4px 2px 8px">All notices</div>
+    <div id="blist"></div>
   </section>
 
   <section id="tab-reports" hidden><div id="reps"></div></section>
@@ -277,7 +297,7 @@ async function loadAll() {
   $("mW").textContent = ads.filter(a => a.status === "waiting").length;
   $("mL").textContent = ads.filter(a => a.status === "live").length;
   $("mR").textContent = reports.length;
-  drawList(); drawReports();
+  drawList(); drawReports(); loadBuls();
 }
 
 let filter = "all";
@@ -347,9 +367,72 @@ function drawReports() {
 // ---------- tabs ----------
 function showTab(t) {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  ["form", "list", "reports"].forEach(k => $("tab-" + k).hidden = k !== t);
+  ["form", "list", "bul", "reports"].forEach(k => $("tab-" + k).hidden = k !== t);
 }
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+// ---------- bulletin ----------
+let bulEdit = null, buls = [];
+const BL = ["hi", "mr", "gu"];
+function bulForm(b) {
+  b = b || {};
+  $("b-title").value = b.title || ""; $("b-body").value = b.body || ""; $("b-area").value = b.area || ""; $("b-phone").value = b.phone || "";
+  $("b-loc").value = b.lat != null ? `${b.lat}, ${b.lng}` : ""; $("b-until").value = b.showUntil || "";
+  for (const l of BL) { const t = (b.tr && b.tr[l]) || {}; $(`btr-${l}-title`).value = t.title || ""; $(`btr-${l}-body`).value = t.body || ""; }
+  $("berr").textContent = "";
+  $("bTitle").textContent = bulEdit ? "Edit notice" : "New notice";
+  $("bStatus").textContent = bulEdit ? (b.active ? "Showing" : "Hidden") : "Not posted";
+  $("bStatus").className = "pill " + (bulEdit ? (b.active ? "s-live" : "s-paused") : "s-draft");
+  $("bPost").innerHTML = bulEdit ? `<i class="ti ti-check" aria-hidden="true"></i> Save notice` : `<i class="ti ti-send" aria-hidden="true"></i> Post notice`;
+}
+async function loadBuls() {
+  const snap = await F.getDocs(F.collection(db, "bulletins"));
+  buls = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+  const today = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
+  $("blist").innerHTML = buls.length ? buls.map(b => {
+    const expired = b.showUntil && b.showUntil < today;
+    const st = expired ? ["s-draft", "Expired"] : b.active ? ["s-live", "Showing"] : ["s-paused", "Hidden"];
+    return `<div class="list-item"><div class="row"><b style="min-width:0">${esc(b.title)}</b><span class="pill ${st[0]}" style="margin-left:auto;flex:none">${st[1]}</span></div>
+      <div class="hint">${b.createdAt ? esc(new Date(toMillis(b.createdAt)).toLocaleDateString("en-IN")) : ""}${b.area ? " · " + esc(b.area) : ""}${b.showUntil ? " · until " + esc(b.showUntil) : ""}${b.tr && Object.keys(b.tr).length ? " · " + Object.keys(b.tr).length + " translations" : ""}</div>
+      <div class="acts"><button class="sm" data-b="edit" data-id="${esc(b.id)}">Edit</button>
+      <button class="sm" data-b="${b.active ? "hide" : "show"}" data-id="${esc(b.id)}">${b.active ? "Hide" : "Show"}</button>
+      <button class="sm" data-b="del" data-id="${esc(b.id)}">Delete</button></div></div>`;
+  }).join("") : `<div class="hint" style="font-size:14px">No notices yet.</div>`;
+  $("blist").querySelectorAll("[data-b]").forEach(btn => btn.onclick = async () => {
+    const id = btn.dataset.id, b = buls.find(x => x.id === id); if (!b) return;
+    if (btn.dataset.b === "edit") { bulEdit = id; bulForm(b); window.scrollTo(0, 0); return; }
+    if (btn.dataset.b === "hide" || btn.dataset.b === "show") { await F.updateDoc(F.doc(db, "bulletins", id), { active: btn.dataset.b === "show" }); toast(btn.dataset.b === "show" ? "Showing" : "Hidden"); }
+    if (btn.dataset.b === "del") {
+      if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "Tap again to delete"; setTimeout(() => { btn.dataset.sure = ""; btn.textContent = "Delete"; }, 4000); return; }
+      await F.deleteDoc(F.doc(db, "bulletins", id)); toast("Deleted"); if (bulEdit === id) { bulEdit = null; bulForm(); }
+    }
+    loadBuls();
+  });
+}
+$("bMyLoc").onclick = () => {
+  if (!navigator.geolocation) return toast("Location not available on this phone");
+  navigator.geolocation.getCurrentPosition(p => { $("b-loc").value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; },
+    () => toast("Couldn't get location"), { enableHighAccuracy: true, timeout: 15000 });
+};
+$("bClear").onclick = () => { bulEdit = null; bulForm(); };
+$("bPost").onclick = async () => {
+  const title = $("b-title").value.trim();
+  const locTxt = $("b-loc").value.trim(), ll = parseLatLng(locTxt);
+  const phone = $("b-phone").value.replace(/\D/g, "").slice(-10);
+  if (!title) { $("berr").textContent = "Write a title."; return; }
+  if (locTxt && !ll) { $("berr").textContent = "Can't read the location. Use 19.4185, 72.8170, a Maps link, or leave it empty."; return; }
+  if (phone && phone.length !== 10) { $("berr").textContent = "Contact number must be 10 digits, or leave it empty."; return; }
+  const tr = {};
+  for (const l of BL) { const t = $(`btr-${l}-title`).value.trim(), bd = $(`btr-${l}-body`).value.trim(); if (t || bd) tr[l] = { title: t, body: bd }; }
+  const data = { title, body: $("b-body").value.trim(), area: $("b-area").value.trim(), phone, lat: ll ? ll.lat : null, lng: ll ? ll.lng : null,
+    showUntil: $("b-until").value || "", tr, updatedAt: F.serverTimestamp() };
+  try {
+    if (bulEdit) await F.updateDoc(F.doc(db, "bulletins", bulEdit), data);
+    else await F.addDoc(F.collection(db, "bulletins"), { ...data, active: true, createdAt: F.serverTimestamp() });
+    toast(bulEdit ? "Notice saved" : "Notice posted"); bulEdit = null; bulForm(); loadBuls();
+  } catch (e) { console.error(e); $("berr").textContent = "Could not save. Check internet and Firestore rules."; }
+};
+bulForm();
 
 fillForm({ lang: "hi" }); setStatus("draft");
 </script>
