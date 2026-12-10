@@ -58,11 +58,22 @@ export const T = {
   }
 };
 
-// Language code + "km" word for each language
-Object.assign(T.en, { code: "en", km: "km" });
-Object.assign(T.hi, { code: "hi", km: "किमी" });
-Object.assign(T.mr, { code: "mr", km: "किमी" });
-Object.assign(T.gu, { code: "gu", km: "કિમી" });
+// Language code + "km" word + bulletin labels for each language
+Object.assign(T.en, { code: "en", km: "km", tabAds: "Ads", tabBul: "Bulletin", notices: n => `${n} notices`, searchBul: "Search notices", noBul: "No notices near you right now.", posted: d => d < 1 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago` });
+Object.assign(T.hi, { code: "hi", km: "किमी", tabAds: "विज्ञापन", tabBul: "सूचना", notices: n => `${n} सूचनाएं`, searchBul: "सूचना खोजें", noBul: "अभी आपके पास कोई सूचना नहीं है।", posted: d => d < 1 ? "आज" : d === 1 ? "कल" : `${d} दिन पहले` });
+Object.assign(T.mr, { code: "mr", km: "किमी", tabAds: "जाहिराती", tabBul: "सूचना", notices: n => `${n} सूचना`, searchBul: "सूचना शोधा", noBul: "सध्या तुमच्या जवळ कोणतीही सूचना नाही.", posted: d => d < 1 ? "आज" : d === 1 ? "काल" : `${d} दिवसांपूर्वी` });
+Object.assign(T.gu, { code: "gu", km: "કિમી", tabAds: "જાહેરાતો", tabBul: "સૂચના", notices: n => `${n} સૂચનાઓ`, searchBul: "સૂચના શોધો", noBul: "હાલમાં તમારી નજીક કોઈ સૂચના નથી.", posted: d => d < 1 ? "આજે" : d === 1 ? "ગઈકાલે" : `${d} દિવસ પહેલાં` });
+
+// A bulletin notice's text in a given language
+export function localizeBul(b, lang) {
+  const tr = (b.tr && b.tr[lang]) || {};
+  return { title: tr.title || b.title || "", body: tr.body || b.body || "" };
+}
+export function bulSearchText(b) {
+  const parts = [b.title, b.body, b.area];
+  if (b.tr) for (const k of Object.keys(b.tr)) parts.push(b.tr[k].title, b.tr[k].body);
+  return parts.filter(Boolean).join(" ").toLowerCase();
+}
 
 // Common price words, switched to the customer's language automatically (longest phrases first)
 const PRICE_WORDS = [

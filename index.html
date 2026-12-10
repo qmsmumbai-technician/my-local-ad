@@ -34,6 +34,16 @@ header{background:#F28C28;color:#3A1A00;padding:12px 14px;padding-top:calc(12px 
 .status{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#7A5A3A;padding:8px 14px}
 .status .r{margin-left:auto}
 #vp{flex:1;overflow:hidden;position:relative;touch-action:none}
+.tabs{display:flex;background:#F28C28;padding:0 10px}
+.tab{flex:1;font:inherit;font-size:15px;font-weight:600;padding:10px 0 9px;background:transparent;border:0;border-bottom:3px solid transparent;color:#5A2A00;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.tab.on{color:#3A1A00;border-bottom-color:#fff}
+.badge{min-width:20px;padding:0 6px;border-radius:999px;background:#fff;color:#C2410C;font-size:12px;line-height:20px}
+#bl{flex:1;overflow-y:auto;display:none;padding-bottom:16px}
+.nt{background:#fff;border:1px solid #F3D9BF;border-radius:12px;margin:0 10px 10px;padding:11px 13px}
+.nt .when{font-size:12px;color:#7A5A3A;display:flex;gap:8px;margin-bottom:5px}
+.nt .nh{font-size:16px;font-weight:600;line-height:1.35}
+.nt .nb{font-size:14px;color:#5A3A1A;line-height:1.55;margin-top:4px;white-space:pre-wrap;word-break:break-word}
+.nt .nbt{display:flex;gap:8px;margin-top:10px}.nt .nbt .b{flex:1;padding:8px 0}
 #track{will-change:transform}
 .msg{padding:48px 24px;text-align:center;font-size:15px;color:#7A5A3A;line-height:1.6}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
@@ -65,8 +75,10 @@ header{background:#F28C28;color:#3A1A00;padding:12px 14px;padding-top:calc(12px 
     <select id="rad" aria-label="Distance"></select></div>
   <div class="sw"><i class="ti ti-search s" aria-hidden="true"></i><input id="q" type="search" autocomplete="off"><button id="clr" aria-label="Clear"><i class="ti ti-x"></i></button></div>
 </header>
+<div class="tabs"><button class="tab on" id="tabA"><i class="ti ti-speakerphone" aria-hidden="true"></i><span id="tabAt"></span></button><button class="tab" id="tabB"><i class="ti ti-news" aria-hidden="true"></i><span id="tabBt"></span><span class="badge" id="bBadge" hidden></span></button></div>
 <div class="status"><i class="ti ti-player-play" id="stIc" aria-hidden="true"></i><span id="stTx"></span><span class="r" id="cnt"></span></div>
 <div id="vp"><div id="track"></div></div>
+<div id="bl"></div>
 
 <div id="det"></div>
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
@@ -74,7 +86,7 @@ header{background:#F28C28;color:#3A1A00;padding:12px 14px;padding-top:calc(12px 
 
 <script type="module">
 import { firebaseConfig, isDemo } from "./firebase-config.js";
-import { T, LANGS, esc, cardHtml, CARD_CSS, km, fmtKm, repeatsFor, toMillis, localize, searchText } from "./shared.js";
+import { T, LANGS, esc, cardHtml, CARD_CSS, km, fmtKm, repeatsFor, toMillis, localize, searchText, localizeBul, bulSearchText } from "./shared.js";
 
 const st = document.createElement("style"); st.textContent = CARD_CSS; document.head.appendChild(st);
 const $ = id => document.getElementById(id);
@@ -107,6 +119,25 @@ const DEMO = [
   { name: "Aqua Care", what: "RO service", headline: "Water purifier service and filter change", priceText: "₹350 / visit", area: "Achole Rd", lat: 19.4240, lng: 72.8280, icon: "ti-droplet", keywords: "ro water filter purifier", plan: "Basic", phone: "9800000009", verified: false, days: 8, tr: { hi: { what: "RO सर्विस", headline: "वॉटर प्यूरीफ़ायर सर्विस और फ़िल्टर बदलना" }, mr: { what: "RO सर्व्हिस", headline: "वॉटर प्युरिफायर सर्व्हिस आणि फिल्टर बदल" }, gu: { what: "RO સર્વિસ", headline: "વોટર પ્યુરિફાયર સર્વિસ અને ફિલ્ટર બદલવું" } } },
   { name: "Sweet Crumbs", what: "Home bakery", headline: "Birthday cakes, eggless available", priceText: "₹750 / kg", area: "Vasai Rd", lat: 19.3850, lng: 72.8320, icon: "ti-cake", keywords: "cake bakery birthday केक", plan: "Silver", phone: "9800000010", verified: false, days: 2, tr: { hi: { what: "होम बेकरी", headline: "बर्थडे केक, एगलेस भी मिलता है" }, mr: { what: "होम बेकरी", headline: "वाढदिवसाचे केक, एगलेसही मिळतात" }, gu: { what: "હોમ બેકરી", headline: "બર્થડે કેક, એગલેસ પણ મળે છે" } } }
 ].map((a, i) => ({ ...a, id: "demo" + i, updatedMs: Date.now() - a.days * 864e5 }));
+
+let buls = [];
+const DEMO_BUL = [
+  { title: "Water cut tomorrow, 10 AM to 6 PM", body: "Nallasopara West and Achole Road area. Please store water tonight.", area: "Nallasopara W", days: 0,
+    tr: { hi: { title: "कल पानी बंद रहेगा, सुबह 10 से शाम 6 बजे तक", body: "नालासोपारा वेस्ट और आचोले रोड इलाका। कृपया आज रात पानी भरकर रखें।" }, mr: { title: "उद्या पाणीपुरवठा बंद, सकाळी 10 ते संध्याकाळी 6", body: "नालासोपारा पश्चिम आणि आचोळे रोड परिसर. कृपया आज रात्री पाणी भरून ठेवा." }, gu: { title: "કાલે પાણી બંધ, સવારે 10 થી સાંજે 6", body: "નાલાસોપારા વેસ્ટ અને આચોલે રોડ વિસ્તાર. કૃપા કરી આજે રાત્રે પાણી ભરી રાખો." } } },
+  { title: "Free health check-up camp on Sunday", body: "Station Road community hall, 9 AM to 1 PM. BP, sugar and eye check.", area: "Station Rd", lat: 19.4190, lng: 72.8190, days: 1,
+    tr: { hi: { title: "रविवार को मुफ़्त हेल्थ चेक-अप कैंप", body: "स्टेशन रोड सामुदायिक हॉल, सुबह 9 से दोपहर 1 बजे। बीपी, शुगर और आंखों की जांच।" }, mr: { title: "रविवारी मोफत आरोग्य तपासणी शिबिर", body: "स्टेशन रोड सभागृह, सकाळी 9 ते दुपारी 1. बीपी, शुगर आणि डोळ्यांची तपासणी." }, gu: { title: "રવિવારે મફત હેલ્થ ચેક-અપ કેમ્પ", body: "સ્ટેશન રોડ કોમ્યુનિટી હોલ, સવારે 9 થી બપોરે 1. બીપી, શુગર અને આંખની તપાસ." } } },
+  { title: "Found: school bag near Tulinj bus stop", body: "Blue bag with books. Name on notebook: Aarav. Call to collect.", area: "Tulinj Rd", lat: 19.4300, lng: 72.8200, phone: "9800000011", days: 2,
+    tr: { hi: { title: "मिला: तुलिंज बस स्टॉप के पास स्कूल बैग", body: "किताबों वाला नीला बैग। कॉपी पर नाम: आरव। लेने के लिए कॉल करें।" }, mr: { title: "सापडली: तुळींज बस स्टॉपजवळ शाळेची बॅग", body: "पुस्तकांसह निळी बॅग. वहीवर नाव: आरव. घेण्यासाठी कॉल करा." }, gu: { title: "મળી: તુલિંજ બસ સ્ટોપ પાસે સ્કૂલ બેગ", body: "પુસ્તકો સાથે વાદળી બેગ. નોટબુક પર નામ: આરવ. લેવા માટે કૉલ કરો." } } },
+  { title: "Sai Krupa CHS: maintenance due by 15th", body: "Pay at the society office or by UPI to the secretary.", area: "Achole Rd", days: 3 }
+].map((b, i) => ({ ...b, id: "dbul" + i, createdMs: Date.now() - b.days * 864e5 - 36e5 }));
+
+async function loadBulletins() {
+  if (isDemo) { buls = DEMO_BUL; return; }
+  const snap = await fs.getDocs(fs.query(fs.collection(db, "bulletins"), fs.where("active", "==", true)));
+  const todayStr = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
+  buls = snap.docs.map(d => ({ id: d.id, ...d.data(), createdMs: toMillis(d.data().createdAt) }))
+    .filter(b => !b.showUntil || b.showUntil >= todayStr);
+}
 
 async function loadAds() {
   if (isDemo) {
@@ -218,9 +249,9 @@ function render() {
 let last = performance.now();
 function tick(now) {
   const dt = Math.min(64, now - last); last = now;
-  const paused = needPick || detailOpen || now < pausedUntil || !autoScroll || document.hidden || sheetOpen;
+  const paused = tab === "bul" || needPick || detailOpen || now < pausedUntil || !autoScroll || document.hidden || sheetOpen;
   const t = T[lang];
-  $("stTx").textContent = needPick ? "Choose your language above · भाषा चुनें ↑" : !autoScroll ? "" : (paused ? t.paused : t.playing);
+  $("stTx").textContent = tab === "bul" ? "" : needPick ? "Choose your language above · भाषा चुनें ↑" : !autoScroll ? "" : (paused ? t.paused : t.playing);
   $("stIc").className = "ti " + (!autoScroll ? "" : paused ? "ti-player-pause" : "ti-player-play");
   if (!paused) { y += dt * 0.03; fill(); } // about 30 px per second
   track.style.transform = `translateY(${-y}px)`;
@@ -301,7 +332,7 @@ function drawLangRow() {
   $("langRow").querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
     const changed = b.dataset.l !== lang || needPick;
     lang = b.dataset.l; store.set("lang", lang); needPick = false;
-    applyLang(); if (changed) render();
+    applyLang(); if (changed) refresh();
   });
 }
 function openReport(a) {
@@ -321,15 +352,59 @@ function applyLang() {
   const t = T[lang];
   document.documentElement.lang = lang;
   drawLangRow();
-  $("q").placeholder = t.search;
+  $("q").placeholder = tab === "bul" ? t.searchBul : t.search;
+  $("tabAt").textContent = t.tabAds; $("tabBt").textContent = t.tabBul;
   $("locTxt").textContent = locOff ? t.locOff : t.near;
   $("rad").innerHTML = [2, 5, 10, 20].map(r => `<option value="${r}" ${r === radius ? "selected" : ""}>${esc(t.within(r))}</option>`).join("");
   $("rad").style.display = locOff ? "none" : "";
   $("demo").textContent = t.demo;
 }
-$("rad").onchange = () => { radius = +$("rad").value; store.set("radius", radius); render(); };
-$("q").addEventListener("input", () => { $("clr").style.display = $("q").value ? "block" : "none"; render(); });
-$("clr").onclick = () => { $("q").value = ""; $("clr").style.display = "none"; render(); };
+$("rad").onchange = () => { radius = +$("rad").value; store.set("radius", radius); refresh(); updateBadge(); };
+$("q").addEventListener("input", () => { $("clr").style.display = $("q").value ? "block" : "none"; refresh(); });
+$("clr").onclick = () => { $("q").value = ""; $("clr").style.display = "none"; refresh(); };
+
+// ---------- tabs: Ads | Bulletin ----------
+let tab = "ads";
+function refresh() { if (tab === "ads") render(); else renderBul(); }
+function setTab(t) {
+  if (t === tab) return;
+  tab = t; $("q").value = ""; $("clr").style.display = "none";
+  $("tabA").classList.toggle("on", t === "ads"); $("tabB").classList.toggle("on", t === "bul");
+  $("vp").style.display = t === "ads" ? "" : "none"; $("bl").style.display = t === "bul" ? "block" : "none";
+  if (t === "bul") { store.set("bulSeen", Date.now()); updateBadge(); renderBul(); } else render();
+  applyLang();
+}
+$("tabA").onclick = () => setTab("ads");
+$("tabB").onclick = () => setTab("bul");
+function nearBuls() { return buls.filter(b => locOff || !me || typeof b.lat !== "number" || km(me.lat, me.lng, b.lat, b.lng) <= Math.max(radius, 5)); }
+function updateBadge() {
+  const seenAt = store.get("bulSeen", 0);
+  const n = nearBuls().filter(b => b.createdMs > seenAt).length;
+  $("bBadge").hidden = !n || tab === "bul"; $("bBadge").textContent = n > 9 ? "9+" : n;
+}
+function renderBul() {
+  const t = T[lang];
+  const words = $("q").value.toLowerCase().split(/\s+/).filter(w => w.length > 1);
+  let list = nearBuls().slice().sort((a, b) => b.createdMs - a.createdMs);
+  if (words.length) list = list.filter(b => { const s = bulSearchText(b); return words.some(w => s.includes(w)); });
+  $("cnt").textContent = t.notices(list.length);
+  if (!list.length) { $("bl").innerHTML = `<div class="msg">${esc(t.noBul)}</div>`; return; }
+  $("bl").innerHTML = list.map(b => {
+    const lo = localizeBul(b, lang);
+    const days = b.createdMs ? Math.floor((Date.now() - b.createdMs) / 864e5) : 0;
+    const d = me && typeof b.lat === "number" ? km(me.lat, me.lng, b.lat, b.lng) : null;
+    return `<div class="nt" data-id="${esc(b.id)}"><div class="when"><span><i class="ti ti-clock" aria-hidden="true"></i> ${esc(t.posted(days))}</span>${b.area ? `<span><i class="ti ti-map-pin" aria-hidden="true"></i> ${esc(b.area)}${d != null ? " · " + fmtKm(d) + " " + esc(t.km) : ""}</span>` : ""}</div>
+      <div class="nh">${esc(lo.title)}</div>${lo.body ? `<div class="nb">${esc(lo.body)}</div>` : ""}
+      <div class="nbt">${b.phone ? `<button class="b bc" data-bact="call"><i class="ti ti-phone" aria-hidden="true"></i> ${esc(t.call)}</button>` : ""}<button class="b bw" data-bact="share"><i class="ti ti-share" aria-hidden="true"></i> ${esc(t.share)}</button></div></div>`;
+  }).join("");
+  $("bl").querySelectorAll("[data-bact]").forEach(btn => btn.onclick = () => {
+    const b = buls.find(x => x.id === btn.closest(".nt").dataset.id); if (!b) return;
+    if (btn.dataset.bact === "call") location.href = "tel:+91" + b.phone;
+    else { const lo = localizeBul(b, lang); const text = `${lo.title}\n${lo.body}\n— My Local AD`;
+      if (navigator.share) navigator.share({ text, url: location.origin + location.pathname }).catch(() => {});
+      else open(`https://wa.me/?text=${encodeURIComponent(text + " " + location.origin + location.pathname)}`, "_blank"); }
+  });
+}
 
 function getLocation() {
   return new Promise(res => {
@@ -346,7 +421,8 @@ async function start() {
   const [pos] = await Promise.all([isDemo ? Promise.resolve(null) : getLocation(), loadAds().catch(e => { console.error(e); ads = []; })]);
   if (pos) { me = pos; store.set("loc", me); }
   locOff = !me;
-  applyLang(); render();
+  await loadBulletins().catch(e => { console.error(e); buls = []; });
+  applyLang(); render(); updateBadge();
   requestAnimationFrame(tick);
 }
 start();

@@ -22,6 +22,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Bulletin notices: everyone can read the ones showing; only the admin can write
+    match /bulletins/{id} {
+      allow read: if resource.data.active == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
     // Daily counters per ad: the app can only add small amounts; only the admin can read
     match /adStats/{sid} {
       allow read, delete: if isAdmin();
