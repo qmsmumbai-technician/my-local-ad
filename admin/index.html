@@ -39,6 +39,8 @@ button.sm{font-size:12.5px;padding:6px 9px}
 .mt{display:flex;gap:8px;margin-bottom:12px}.mt div{flex:1;background:#fff;border:1px solid #F3D9BF;border-radius:10px;padding:8px 10px}
 .mt small{color:#7A5A3A;font-size:11.5px}.mt b{display:block;font-size:20px}
 #pv .ad{margin:0}
+.trb{border-top:1px solid #F3D9BF;margin-top:12px;padding-top:4px}.trh{font-weight:600;margin-top:6px}
+.chips button.on,.chips button.on{background:#C2410C;color:#fff}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2B1A0A;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;display:none}
 </style>
 </head>
@@ -79,8 +81,17 @@ button.sm{font-size:12.5px;padding:6px 9px}
       <div class="err" id="ferr"></div>
     </div>
 
+    <div class="card">
+      <b>Translations (optional)</b>
+      <div class="hint">Fill these so customers see the card in their language. Tip: paste the English text into the Google Translate app and copy the result. Empty boxes show the original text. Price words (month, each, visit, kg…) translate by themselves.</div>
+      <div class="trb"><div class="trh">हिंदी</div><label>What they do</label><input id="tr-hi-what"><label>Headline</label><input id="tr-hi-head"></div>
+      <div class="trb"><div class="trh">मराठी</div><label>What they do</label><input id="tr-mr-what"><label>Headline</label><input id="tr-mr-head"></div>
+      <div class="trb"><div class="trh">ગુજરાતી</div><label>What they do</label><input id="tr-gu-what"><label>Headline</label><input id="tr-gu-head"></div>
+    </div>
+
     <div class="card" style="background:#FFF8F1">
       <div style="font-size:12.5px;color:#7A5A3A;margin-bottom:8px">Live preview · how customers will see it</div>
+      <div class="chips" id="pvLangs"></div>
       <div id="pv"></div>
     </div>
 
@@ -107,7 +118,7 @@ button.sm{font-size:12.5px;padding:6px 9px}
 
 <script type="module">
 import { firebaseConfig, adminEmail, isDemo } from "../firebase-config.js";
-import { esc, cardHtml, CARD_CSS, ICONS, LANGS, SELLER_MSG, HEADLINE_IDEAS, parseLatLng, repeatsFor, toMillis, drawCardImage, T } from "../shared.js";
+import { esc, cardHtml, CARD_CSS, ICONS, LANGS, SELLER_MSG, HEADLINE_IDEAS, parseLatLng, repeatsFor, toMillis, drawCardImage, T, localize } from "../shared.js";
 
 const st = document.createElement("style"); st.textContent = CARD_CSS; document.head.appendChild(st);
 const $ = id => document.getElementById(id);
@@ -138,7 +149,7 @@ A.onAuthStateChanged(auth, u => {
 // ---------- form setup ----------
 $("f-lang").innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 $("f-icon").innerHTML = ICONS.map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
-let editId = null, editStatus = "draft", ads = [], reports = [];
+let editId = null, editStatus = "draft", ads = [], reports = [], pvLang = "en";
 
 function readForm() {
   const ll = parseLatLng($("f-loc").value);
@@ -147,8 +158,17 @@ function readForm() {
     lang: $("f-lang").value, phone: $("f-phone").value.replace(/\D/g, "").slice(-10), area: $("f-area").value.trim(),
     lat: ll ? ll.lat : null, lng: ll ? ll.lng : null, priceText: $("f-price").value.trim(), headline: $("f-head").value.trim(),
     keywords: $("f-kw").value.trim(), icon: $("f-icon").value, plan: $("f-plan").value, repeats: repeatsFor($("f-plan").value),
-    planEnds: $("f-end").value || "", verified: $("f-ver").checked
+    planEnds: $("f-end").value || "", verified: $("f-ver").checked, tr: readTr()
   };
+}
+const TR_LANGS = ["hi", "mr", "gu"];
+function readTr() {
+  const tr = {};
+  for (const l of TR_LANGS) {
+    const what = $(`tr-${l}-what`).value.trim(), headline = $(`tr-${l}-head`).value.trim();
+    if (what || headline) tr[l] = { what, headline };
+  }
+  return tr;
 }
 function fillForm(a) {
   $("f-msg").value = a.sellerMsg || ""; $("f-name").value = a.name || ""; $("f-what").value = a.what || "";
@@ -156,6 +176,7 @@ function fillForm(a) {
   $("f-loc").value = a.lat != null ? `${a.lat}, ${a.lng}` : ""; $("f-price").value = a.priceText || ""; $("f-head").value = a.headline || "";
   $("f-kw").value = a.keywords || ""; $("f-icon").value = a.icon || "ti-building-store"; $("f-plan").value = a.plan || "Free";
   $("f-end").value = a.planEnds || ""; $("f-ver").checked = !!a.verified;
+  for (const l of TR_LANGS) { const t = (a.tr && a.tr[l]) || {}; $(`tr-${l}-what`).value = t.what || ""; $(`tr-${l}-head`).value = t.headline || ""; }
   $("sugs").innerHTML = ""; $("ferr").textContent = ""; $("sendBox").hidden = true; preview();
 }
 function setStatus(s) {
@@ -168,7 +189,9 @@ function preview() {
   const a = readForm();
   const show = { ...a, id: "pv", name: a.name || "Shop or person name", what: a.what || "What they do", area: a.area || "Area",
     headline: a.headline || "Headline appears here", priceText: a.priceText || "Price" };
-  $("pv").innerHTML = cardHtml(show, null, T[a.lang] || T.en);
+  $("pvLangs").innerHTML = Object.entries(LANGS).map(([k, v]) => `<button class="sm ${k === pvLang ? "on" : ""}" data-pl="${k}" type="button">${v}</button>`).join("");
+  $("pvLangs").querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { pvLang = b.dataset.pl; preview(); });
+  $("pv").innerHTML = cardHtml(show, 1.2, T[pvLang]);
   const ll = parseLatLng($("f-loc").value);
   $("locHint").textContent = $("f-loc").value && !ll ? "Can't read this location. Use 19.4185, 72.8170 or a Maps link with numbers." : (ll ? `Location set: ${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}` : `Stand at the shop and tap "This phone", or paste the shop's Google Maps link.`);
 }
@@ -218,7 +241,7 @@ let lastImg = null, lastMsg = "", lastPhone = "";
 $("bSend").onclick = async () => {
   const a = await save("waiting"); if (!a) return;
   lastMsg = SELLER_MSG.approval[a.lang](a.name); lastPhone = a.phone;
-  const c = drawCardImage(a);
+  const c = drawCardImage({ ...a, ...localize(a, a.lang) });
   lastImg = await new Promise(r => c.toBlob(r, "image/png"));
   $("sendMsg").textContent = lastMsg; $("sendBox").hidden = false;
   $("sendBox").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -242,7 +265,7 @@ $("bPub").onclick = async () => {
   const a = await save("live"); if (!a) return;
   toast("Published · now in the feed");
   $("sendMsg").textContent = SELLER_MSG.live[a.lang](a.area); lastMsg = $("sendMsg").textContent; lastPhone = a.phone;
-  lastImg = await new Promise(r => drawCardImage(a).toBlob(r, "image/png"));
+  lastImg = await new Promise(r => drawCardImage({ ...a, ...localize(a, a.lang) }).toBlob(r, "image/png"));
   $("sendBox").hidden = false;
 };
 
