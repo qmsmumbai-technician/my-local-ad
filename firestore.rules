@@ -1,0 +1,45 @@
+rules_version = '2';
+// My Local AD - Firestore security rules
+// Replace the email below with your admin login email (same as adminEmail in firebase-config.js).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'abodedigitaltech@gmail.com';
+    }
+    function okNew(f) {
+      return !(f in request.resource.data) || (request.resource.data[f] is int && request.resource.data[f] >= 0 && request.resource.data[f] <= 50);
+    }
+    function okStep(f) {
+      return !(f in request.resource.data) || (request.resource.data[f] is int
+        && request.resource.data[f] >= resource.data.get(f, 0)
+        && request.resource.data[f] <= resource.data.get(f, 0) + 50);
+    }
+
+    // Ads: everyone can read live ads; only the admin can write
+    match /ads/{id} {
+      allow read: if resource.data.status == 'live' || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Daily counters per ad: the app can only add small amounts; only the admin can read
+    match /adStats/{sid} {
+      allow read, delete: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['adId', 'date', 'views', 'calls', 'whatsapps'])
+        && request.resource.data.adId is string && request.resource.data.date is string
+        && sid == request.resource.data.adId + '_' + request.resource.data.date
+        && okNew('views') && okNew('calls') && okNew('whatsapps');
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'calls', 'whatsapps'])
+        && okStep('views') && okStep('calls') && okStep('whatsapps');
+    }
+
+    // Reports from customers: anyone can send one; only the admin can read or delete
+    match /reports/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['adId', 'reason', 'lang', 'createdAt'])
+        && request.resource.data.adId is string && request.resource.data.adId.size() < 60
+        && request.resource.data.reason is string && request.resource.data.reason.size() < 100
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if isAdmin();
+    }
+  }
+}
