@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>My Local AD · Admin</title>
+<meta name="theme-color" content="#F28C28">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:620px;background:#FFF8F1;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Noto Sans Gujarati",sans-serif;color:#2B1A0A;font-size:15px}
+header{background:#F28C28;color:#3A1A00;padding:12px 14px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5}
+header b{font-size:18px}
+header button{margin-left:auto}
+.tabs{display:flex;gap:6px;padding:10px 12px;background:#fff;border-bottom:1px solid #F3D9BF;position:sticky;top:50px;z-index:4}
+.tabs button{flex:1}
+.tabs button.on{background:#C2410C;color:#fff;border-color:#C2410C}
+section{padding:12px 14px}
+.card{background:#fff;border:1px solid #F3D9BF;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+label{display:block;font-size:12.5px;color:#7A5A3A;margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:15px;padding:9px 10px;border:1px solid #E6C9A8;border-radius:8px;background:#fff;color:#2B1A0A}
+textarea{min-height:60px;resize:vertical}
+button{font:inherit;font-size:14px;padding:9px 12px;border-radius:8px;border:1px solid #C2410C;background:#fff;color:#9A3412;font-weight:600;cursor:pointer}
+button.pri{background:#C2410C;color:#fff}
+button.sm{font-size:12.5px;padding:6px 9px}
+.two{display:flex;gap:8px}.two>*{flex:1;min-width:0}
+.err{color:#A32D2D;font-size:13px;margin-top:8px;min-height:1em}
+.hint{font-size:12px;color:#7A5A3A;margin-top:4px}
+.sug{display:block;width:100%;text-align:left;margin-top:6px;font-weight:400}
+.pill{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:999px;font-weight:600}
+.s-draft{background:#F1EFE8;color:#444441}.s-waiting{background:#FAEEDA;color:#633806}.s-live{background:#EAF3DE;color:#27500A}.s-paused{background:#FCEBEB;color:#791F1F}
+.row{display:flex;align-items:center;gap:8px}
+.list-item{background:#fff;border:1px solid #F3D9BF;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chips button.on{background:#C2410C;color:#fff}
+.box{background:#E1F5EE;color:#085041;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.5;margin-top:10px;white-space:pre-wrap}
+.mt{display:flex;gap:8px;margin-bottom:12px}.mt div{flex:1;background:#fff;border:1px solid #F3D9BF;border-radius:10px;padding:8px 10px}
+.mt small{color:#7A5A3A;font-size:11.5px}.mt b{display:block;font-size:20px}
+#pv .ad{margin:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2B1A0A;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;display:none}
+</style>
+</head>
+<body>
+<header><i class="ti ti-shield-lock" aria-hidden="true"></i><b>My Local AD · Admin</b><button class="sm" id="out" hidden>Sign out</button></header>
+
+<div id="login" hidden><section><div class="card">
+  <div style="font-size:16px;font-weight:600">Admin sign in</div>
+  <label>Email</label><input id="em" type="email" autocomplete="username">
+  <label>Password</label><input id="pw" type="password" autocomplete="current-password">
+  <div class="err" id="lerr"></div>
+  <button class="pri" id="lgo" style="width:100%;margin-top:8px">Sign in</button>
+</div></section></div>
+
+<div id="app" hidden>
+  <div class="tabs"><button data-tab="form" class="on">New / edit ad</button><button data-tab="list">All ads</button><button data-tab="reports">Reports</button></div>
+
+  <section id="tab-form">
+    <div class="mt"><div><small>Waiting for YES</small><b id="mW">0</b></div><div><small>Live ads</small><b id="mL">0</b></div><div><small>Reports</small><b id="mR">0</b></div></div>
+    <div class="card">
+      <div class="row"><b id="formTitle">New ad</b><span class="pill s-draft" id="fStatus" style="margin-left:auto">Draft</span></div>
+      <label>Seller's WhatsApp message (paste it here to keep a copy)</label><textarea id="f-msg" placeholder="Kurti new stock 349 only all size, Tulinj road shop"></textarea>
+      <label>Shop name or person's name *</label><input id="f-name" placeholder="Annapurna Tiffin">
+      <label>What they do (short)</label><input id="f-what" placeholder="Tiffin service">
+      <div class="two"><div><label>Seller's language</label><select id="f-lang"></select></div><div><label>Seller's mobile *</label><input id="f-phone" inputmode="numeric" maxlength="10" placeholder="10 digits"></div></div>
+      <label>Area name *</label><input id="f-area" placeholder="Nallasopara W">
+      <label>Location * (lat, lng or a Google Maps link)</label>
+      <div class="two"><input id="f-loc" placeholder="19.4185, 72.8170"><button id="myLoc" type="button" style="flex:0 0 auto"><i class="ti ti-current-location" aria-hidden="true"></i> This phone</button></div>
+      <div class="hint" id="locHint">Stand at the shop and tap "This phone", or paste the shop's Google Maps link.</div>
+      <label>Price * (any text: "₹349 each", "Starting ₹500", "Call for price")</label><input id="f-price" placeholder="₹2,400 / month">
+      <label>Headline * (one line)</label><input id="f-head" placeholder="Fresh home-made veg tiffin, delivered daily">
+      <button id="ideas" type="button" style="width:100%;margin-top:8px"><i class="ti ti-sparkles" aria-hidden="true"></i> Headline ideas</button>
+      <div id="sugs"></div>
+      <label>Search keywords (extra words customers may type, in any script)</label><input id="f-kw" placeholder="dabba, lunch, टिफ़िन, ટિફિન">
+      <div class="two"><div><label>Icon</label><select id="f-icon"></select></div><div><label>Plan</label><select id="f-plan"><option>Free</option><option>Basic</option><option>Silver</option><option>Gold</option></select></div></div>
+      <div class="two"><div><label>Plan ends on</label><input id="f-end" type="date"></div><div><label>&nbsp;</label><label style="display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:#2B1A0A"><input id="f-ver" type="checkbox" style="width:auto"> Number verified</label></div></div>
+      <div class="hint">Verified = the seller messaged from the same number shown on the ad.</div>
+      <div class="err" id="ferr"></div>
+    </div>
+
+    <div class="card" style="background:#FFF8F1">
+      <div style="font-size:12.5px;color:#7A5A3A;margin-bottom:8px">Live preview · how customers will see it</div>
+      <div id="pv"></div>
+    </div>
+
+    <div class="card">
+      <div class="two"><button id="bSave" type="button">Save</button><button id="bNew" type="button">Clear form</button></div>
+      <div class="two" style="margin-top:8px"><button id="bSend" type="button"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Send for approval</button><button id="bPub" class="pri" type="button"><i class="ti ti-check" aria-hidden="true"></i> Seller said YES · Publish</button></div>
+      <div id="sendBox" hidden>
+        <div class="box" id="sendMsg"></div>
+        <div class="acts"><button class="sm" id="shareImg"><i class="ti ti-share" aria-hidden="true"></i> Share picture + message</button><button class="sm" id="dlImg"><i class="ti ti-download" aria-hidden="true"></i> Download picture</button><button class="sm" id="openChat"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Open seller's chat</button></div>
+        <div class="hint">Easiest: tap "Share picture + message" and pick WhatsApp, then the seller. Or download the picture and open the chat.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-list" hidden>
+    <div class="chips" id="chips"></div>
+    <input id="lq" placeholder="Search name, area, phone" style="margin-bottom:10px">
+    <div id="list"></div>
+  </section>
+
+  <section id="tab-reports" hidden><div id="reps"></div></section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { firebaseConfig, adminEmail, isDemo } from "../firebase-config.js";
+import { esc, cardHtml, CARD_CSS, ICONS, LANGS, SELLER_MSG, HEADLINE_IDEAS, parseLatLng, repeatsFor, toMillis, drawCardImage, T } from "../shared.js";
+
+const st = document.createElement("style"); st.textContent = CARD_CSS; document.head.appendChild(st);
+const $ = id => document.getElementById(id);
+function toast(m) { const el = $("toast"); el.textContent = m; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", 2600); }
+
+if (isDemo) { document.body.insertAdjacentHTML("beforeend", `<section><div class="card"><b>Firebase is not set up yet.</b><div class="hint" style="font-size:14px">Open firebase-config.js and paste your Firebase config. Then this admin panel will work. See README.txt.</div></div></section>`); throw new Error("demo"); }
+
+const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+const A = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+const F = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+const app = initializeApp(firebaseConfig);
+const auth = A.getAuth(app), db = F.getFirestore(app);
+
+// ---------- sign in ----------
+$("lgo").onclick = async () => {
+  $("lerr").textContent = "";
+  try { await A.signInWithEmailAndPassword(auth, $("em").value.trim(), $("pw").value); }
+  catch (e) { $("lerr").textContent = "Sign in failed. Check email and password."; }
+};
+$("out").onclick = () => A.signOut(auth);
+A.onAuthStateChanged(auth, u => {
+  const ok = u && u.email && u.email.toLowerCase() === adminEmail.toLowerCase();
+  $("login").hidden = !!ok; $("app").hidden = !ok; $("out").hidden = !u;
+  if (u && !ok) $("lerr").textContent = "This account is not the admin.";
+  if (ok) loadAll();
+});
+
+// ---------- form setup ----------
+$("f-lang").innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+$("f-icon").innerHTML = ICONS.map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+let editId = null, editStatus = "draft", ads = [], reports = [];
+
+function readForm() {
+  const ll = parseLatLng($("f-loc").value);
+  return {
+    sellerMsg: $("f-msg").value.trim(), name: $("f-name").value.trim(), what: $("f-what").value.trim(),
+    lang: $("f-lang").value, phone: $("f-phone").value.replace(/\D/g, "").slice(-10), area: $("f-area").value.trim(),
+    lat: ll ? ll.lat : null, lng: ll ? ll.lng : null, priceText: $("f-price").value.trim(), headline: $("f-head").value.trim(),
+    keywords: $("f-kw").value.trim(), icon: $("f-icon").value, plan: $("f-plan").value, repeats: repeatsFor($("f-plan").value),
+    planEnds: $("f-end").value || "", verified: $("f-ver").checked
+  };
+}
+function fillForm(a) {
+  $("f-msg").value = a.sellerMsg || ""; $("f-name").value = a.name || ""; $("f-what").value = a.what || "";
+  $("f-lang").value = a.lang || "hi"; $("f-phone").value = a.phone || ""; $("f-area").value = a.area || "";
+  $("f-loc").value = a.lat != null ? `${a.lat}, ${a.lng}` : ""; $("f-price").value = a.priceText || ""; $("f-head").value = a.headline || "";
+  $("f-kw").value = a.keywords || ""; $("f-icon").value = a.icon || "ti-building-store"; $("f-plan").value = a.plan || "Free";
+  $("f-end").value = a.planEnds || ""; $("f-ver").checked = !!a.verified;
+  $("sugs").innerHTML = ""; $("ferr").textContent = ""; $("sendBox").hidden = true; preview();
+}
+function setStatus(s) {
+  editStatus = s;
+  const names = { draft: "Draft", waiting: "Waiting for YES", live: "Live", paused: "Paused" };
+  $("fStatus").className = "pill s-" + s; $("fStatus").textContent = names[s];
+  $("formTitle").textContent = editId ? "Edit ad" : "New ad";
+}
+function preview() {
+  const a = readForm();
+  const show = { ...a, id: "pv", name: a.name || "Shop or person name", what: a.what || "What they do", area: a.area || "Area",
+    headline: a.headline || "Headline appears here", priceText: a.priceText || "Price" };
+  $("pv").innerHTML = cardHtml(show, null, T[a.lang] || T.en);
+  const ll = parseLatLng($("f-loc").value);
+  $("locHint").textContent = $("f-loc").value && !ll ? "Can't read this location. Use 19.4185, 72.8170 or a Maps link with numbers." : (ll ? `Location set: ${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}` : `Stand at the shop and tap "This phone", or paste the shop's Google Maps link.`);
+}
+document.querySelectorAll("#tab-form input, #tab-form select, #tab-form textarea").forEach(el => el.addEventListener("input", preview));
+$("f-lang").addEventListener("change", preview);
+
+function check(a) {
+  const miss = [];
+  if (!a.name) miss.push("name");
+  if (!/^\d{10}$/.test(a.phone)) miss.push("10-digit mobile");
+  if (!a.area) miss.push("area");
+  if (a.lat == null) miss.push("location");
+  if (!a.priceText) miss.push("price");
+  if (!a.headline) miss.push("headline");
+  $("ferr").textContent = miss.length ? "Fill in: " + miss.join(", ") + "." : "";
+  return !miss.length;
+}
+
+$("myLoc").onclick = () => {
+  if (!navigator.geolocation) return toast("Location not available on this phone");
+  $("locHint").textContent = "Getting location…";
+  navigator.geolocation.getCurrentPosition(p => { $("f-loc").value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; preview(); },
+    () => { $("locHint").textContent = "Couldn't get location. Allow location for this site, or paste a Maps link."; }, { enableHighAccuracy: true, timeout: 15000 });
+};
+$("ideas").onclick = () => {
+  const a = readForm(), w = a.what || "service", ar = a.area || "your area";
+  const list = (HEADLINE_IDEAS[a.lang] || HEADLINE_IDEAS.en)(w, ar);
+  $("sugs").innerHTML = `<div class="hint">Tap one to use it, then edit if needed:</div>` + list.map(s => `<button class="sug" type="button">${esc(s)}</button>`).join("");
+  $("sugs").querySelectorAll(".sug").forEach(b => b.onclick = () => { $("f-head").value = b.textContent; $("sugs").innerHTML = ""; preview(); });
+};
+
+// ---------- save / send / publish ----------
+async function save(status) {
+  const a = readForm();
+  if (!check(a)) return null;
+  const data = { ...a, status, updatedAt: F.serverTimestamp() };
+  try {
+    if (editId) await F.updateDoc(F.doc(db, "ads", editId), data);
+    else { data.createdAt = F.serverTimestamp(); const r = await F.addDoc(F.collection(db, "ads"), data); editId = r.id; }
+    setStatus(status); await loadAll(); return a;
+  } catch (e) { console.error(e); $("ferr").textContent = "Could not save. Check internet and Firestore rules."; return null; }
+}
+$("bSave").onclick = async () => { if (await save(editStatus)) toast("Saved"); };
+$("bNew").onclick = () => { editId = null; fillForm({ lang: "hi" }); setStatus("draft"); window.scrollTo(0, 0); };
+
+let lastImg = null, lastMsg = "", lastPhone = "";
+$("bSend").onclick = async () => {
+  const a = await save("waiting"); if (!a) return;
+  lastMsg = SELLER_MSG.approval[a.lang](a.name); lastPhone = a.phone;
+  const c = drawCardImage(a);
+  lastImg = await new Promise(r => c.toBlob(r, "image/png"));
+  $("sendMsg").textContent = lastMsg; $("sendBox").hidden = false;
+  $("sendBox").scrollIntoView({ behavior: "smooth", block: "center" });
+};
+$("shareImg").onclick = async () => {
+  if (!lastImg) return;
+  const file = new File([lastImg], "my-local-ad.png", { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: lastMsg }); } catch {}
+  } else { toast("Sharing a picture isn't supported here. Use Download, then Open seller's chat."); }
+};
+$("dlImg").onclick = () => {
+  if (!lastImg) return;
+  const u = URL.createObjectURL(lastImg), l = document.createElement("a");
+  l.href = u; l.download = "my-local-ad.png"; l.click(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+};
+$("openChat").onclick = () => open(`https://wa.me/91${lastPhone}?text=${encodeURIComponent(lastMsg)}`, "_blank");
+
+$("bPub").onclick = async () => {
+  if (!editId || (editStatus !== "waiting" && editStatus !== "paused" && editStatus !== "live")) { $("ferr").textContent = "Send it to the seller first, and publish after they reply YES."; return; }
+  const a = await save("live"); if (!a) return;
+  toast("Published · now in the feed");
+  $("sendMsg").textContent = SELLER_MSG.live[a.lang](a.area); lastMsg = $("sendMsg").textContent; lastPhone = a.phone;
+  lastImg = await new Promise(r => drawCardImage(a).toBlob(r, "image/png"));
+  $("sendBox").hidden = false;
+};
+
+// ---------- load + list ----------
+async function loadAll() {
+  const [s1, s2] = await Promise.all([F.getDocs(F.collection(db, "ads")), F.getDocs(F.collection(db, "reports"))]);
+  ads = s1.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => toMillis(y.updatedAt) - toMillis(x.updatedAt));
+  reports = s2.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => toMillis(y.createdAt) - toMillis(x.createdAt));
+  $("mW").textContent = ads.filter(a => a.status === "waiting").length;
+  $("mL").textContent = ads.filter(a => a.status === "live").length;
+  $("mR").textContent = reports.length;
+  drawList(); drawReports();
+}
+
+let filter = "all";
+const FILTERS = [["all", "All"], ["live", "Live"], ["waiting", "Waiting"], ["draft", "Draft"], ["paused", "Paused"], ["ending", "Plan ends in 7 days"]];
+function drawList() {
+  $("chips").innerHTML = FILTERS.map(([k, v]) => `<button class="sm ${k === filter ? "on" : ""}" data-f="${k}">${v}</button>`).join("");
+  $("chips").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; drawList(); });
+  const q = $("lq").value.toLowerCase().trim();
+  const soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  const list = ads.filter(a => (filter === "all" || a.status === filter || (filter === "ending" && a.planEnds && a.planEnds <= soon && a.status === "live")) &&
+    (!q || [a.name, a.area, a.phone, a.what].join(" ").toLowerCase().includes(q)));
+  const names = { draft: "Draft", waiting: "Waiting for YES", live: "Live", paused: "Paused" };
+  $("list").innerHTML = list.length ? list.map(a => `<div class="list-item">
+    <div class="row"><b>${esc(a.name)}</b><span class="pill s-${esc(a.status)}" style="margin-left:auto">${names[a.status] || esc(a.status)}</span></div>
+    <div class="hint">${esc(a.what)} · ${esc(a.area)} · ${esc(a.priceText)}</div>
+    <div class="hint">${esc(a.plan || "Free")}${a.planEnds ? " · ends " + esc(a.planEnds) : ""} · ${esc(LANGS[a.lang] || "")} · ${esc(a.phone)}</div>
+    <div class="acts">
+      <button class="sm" data-a="edit" data-id="${esc(a.id)}">Edit</button>
+      ${a.status === "live" ? `<button class="sm" data-a="pause" data-id="${esc(a.id)}">Pause</button>` : ""}
+      ${a.status === "paused" ? `<button class="sm" data-a="resume" data-id="${esc(a.id)}">Resume</button>` : ""}
+      <button class="sm" data-a="stats" data-id="${esc(a.id)}">7-day report</button>
+      <button class="sm" data-a="del" data-id="${esc(a.id)}">Delete</button>
+    </div><div id="x-${esc(a.id)}"></div></div>`).join("") : `<div class="hint" style="font-size:14px">No ads here.</div>`;
+  $("list").querySelectorAll("[data-a]").forEach(b => b.onclick = () => listAction(b.dataset.a, b.dataset.id, b));
+}
+$("lq").addEventListener("input", drawList);
+
+async function listAction(what, id, btn) {
+  const a = ads.find(x => x.id === id); if (!a) return;
+  if (what === "edit") { editId = id; fillForm(a); setStatus(a.status || "draft"); showTab("form"); window.scrollTo(0, 0); }
+  if (what === "pause" || what === "resume") { await F.updateDoc(F.doc(db, "ads", id), { status: what === "pause" ? "paused" : "live" }); toast(what === "pause" ? "Paused" : "Live again"); loadAll(); }
+  if (what === "del") {
+    if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "Tap again to delete"; setTimeout(() => { btn.dataset.sure = ""; btn.textContent = "Delete"; }, 4000); return; }
+    await F.deleteDoc(F.doc(db, "ads", id)); toast("Deleted"); if (editId === id) { editId = null; setStatus("draft"); } loadAll();
+  }
+  if (what === "stats") {
+    const box = $("x-" + id); box.innerHTML = `<div class="hint">Loading…</div>`;
+    const from = new Date(Date.now() + 5.5 * 36e5 - 6 * 864e5).toISOString().slice(0, 10);
+    const snap = await F.getDocs(F.query(F.collection(db, "adStats"), F.where("adId", "==", id)));
+    let v = 0, c = 0, w = 0;
+    snap.docs.forEach(d => { const s = d.data(); if (s.date >= from) { v += s.views || 0; c += s.calls || 0; w += s.whatsapps || 0; } });
+    const msg = SELLER_MSG.weekly[a.lang || "hi"](a.name, v, c, w);
+    box.innerHTML = `<div class="box">Seen ${v} · Calls ${c} · WhatsApp ${w}\n\n${esc(msg)}</div><div class="acts"><button class="sm" id="wk-${esc(id)}"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Send report to seller</button></div>`;
+    $("wk-" + id).onclick = () => open(`https://wa.me/91${a.phone}?text=${encodeURIComponent(msg)}`, "_blank");
+  }
+}
+
+function drawReports() {
+  $("reps").innerHTML = reports.length ? reports.map(r => {
+    const a = ads.find(x => x.id === r.adId);
+    const when = r.createdAt ? new Date(toMillis(r.createdAt)).toLocaleString("en-IN") : "";
+    return `<div class="list-item"><div class="row"><b>${esc(a ? a.name : "Deleted ad")}</b><span class="hint" style="margin:0 0 0 auto">${esc(when)}</span></div>
+      <div class="hint">Reason: ${esc(r.reason)}</div>
+      <div class="acts">${a && a.status === "live" ? `<button class="sm" data-r="pause" data-id="${esc(r.id)}">Pause this ad</button>` : ""}
+      ${a ? `<button class="sm" data-r="edit" data-id="${esc(r.id)}">Open ad</button>` : ""}
+      <button class="sm" data-r="dismiss" data-id="${esc(r.id)}">Dismiss report</button></div></div>`;
+  }).join("") : `<div class="hint" style="font-size:14px">No reports. Good.</div>`;
+  $("reps").querySelectorAll("[data-r]").forEach(b => b.onclick = async () => {
+    const r = reports.find(x => x.id === b.dataset.id); if (!r) return;
+    if (b.dataset.r === "pause") { await F.updateDoc(F.doc(db, "ads", r.adId), { status: "paused" }); toast("Ad paused"); }
+    if (b.dataset.r === "edit") { listAction("edit", r.adId); return; }
+    if (b.dataset.r === "dismiss") { await F.deleteDoc(F.doc(db, "reports", r.id)); toast("Report dismissed"); }
+    loadAll();
+  });
+}
+
+// ---------- tabs ----------
+function showTab(t) {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  ["form", "list", "reports"].forEach(k => $("tab-" + k).hidden = k !== t);
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+fillForm({ lang: "hi" }); setStatus("draft");
+</script>
+</body>
+</html>
