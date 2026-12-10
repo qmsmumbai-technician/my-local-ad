@@ -74,7 +74,7 @@ header{background:#F28C28;color:#3A1A00;padding:12px 14px;padding-top:calc(12px 
 
 <script type="module">
 import { firebaseConfig, isDemo } from "./firebase-config.js";
-import { T, LANGS, esc, cardHtml, CARD_CSS, km, fmtKm, repeatsFor, toMillis } from "./shared.js";
+import { T, LANGS, esc, cardHtml, CARD_CSS, km, fmtKm, repeatsFor, toMillis, localize, searchText } from "./shared.js";
 
 const st = document.createElement("style"); st.textContent = CARD_CSS; document.head.appendChild(st);
 const $ = id => document.getElementById(id);
@@ -94,8 +94,10 @@ let db = null, fs = null;
 let ads = [];
 
 const DEMO = [
-  { name: "Annapurna Tiffin", what: "Tiffin service", headline: "Fresh home-made veg tiffin, delivered daily", priceText: "₹2,400 / month", area: "Nallasopara W", lat: 19.4185, lng: 72.8170, icon: "ti-tools-kitchen-2", keywords: "dabba lunch meals डबा टिफ़िन", plan: "Gold", phone: "9800000001", verified: true, days: 2 },
-  { name: "Ramesh Patil", what: "Electrician · 12 years", headline: "Fan, light and wiring work, same day visit", priceText: "₹150 visit charge", area: "Achole Rd", lat: 19.4230, lng: 72.8270, icon: "ti-bolt", keywords: "electric wiring inverter बिजली", plan: "Basic", phone: "9800000002", verified: true, days: 1 },
+  { name: "Annapurna Tiffin", what: "Tiffin service", headline: "Fresh home-made veg tiffin, delivered daily", priceText: "₹2,400 / month", area: "Nallasopara W", lat: 19.4185, lng: 72.8170, icon: "ti-tools-kitchen-2", keywords: "dabba lunch meals डबा टिफ़िन", plan: "Gold", phone: "9800000001", verified: true, days: 2,
+    tr: { hi: { what: "टिफ़िन सेवा", headline: "रोज़ ताज़ा घर का बना शाकाहारी टिफ़िन, घर तक" }, mr: { what: "डबा सेवा", headline: "रोज ताजा घरगुती शाकाहारी डबा, घरपोच" }, gu: { what: "ટિફિન સેવા", headline: "રોજ તાજું ઘરે બનાવેલું શાકાહારી ટિફિન, ઘરે પહોંચાડીએ" } } },
+  { name: "Ramesh Patil", what: "Electrician · 12 years", headline: "Fan, light and wiring work, same day visit", priceText: "₹150 visit charge", area: "Achole Rd", lat: 19.4230, lng: 72.8270, icon: "ti-bolt", keywords: "electric wiring inverter बिजली", plan: "Basic", phone: "9800000002", verified: true, days: 1,
+    tr: { hi: { what: "इलेक्ट्रीशियन · 12 साल", headline: "पंखा, लाइट और वायरिंग का काम, उसी दिन" }, mr: { what: "इलेक्ट्रिशियन · 12 वर्षे", headline: "पंखा, लाइट आणि वायरिंगचे काम, त्याच दिवशी" }, gu: { what: "ઇલેક્ટ્રિશિયન · 12 વર્ષ", headline: "પંખો, લાઇટ અને વાયરિંગનું કામ, એ જ દિવસે" } } },
   { name: "Riya Boutique", what: "Ladies wear", headline: "Cotton kurtis, all sizes, new stock", priceText: "₹349 each", area: "Tulinj Rd", lat: 19.4300, lng: 72.8200, icon: "ti-shirt", keywords: "kurti clothes dress कुर्ती", plan: "Silver", phone: "9800000003", verified: false, days: 3 },
   { name: "Cool Point AC", what: "AC service", headline: "AC cleaning and gas check, same day", priceText: "Starting ₹499", area: "Achole Rd", lat: 19.4150, lng: 72.8300, icon: "ti-air-conditioning", keywords: "ac repair cooling", plan: "Basic", phone: "9800000004", verified: true, days: 1 },
   { name: "Joshi Classes", what: "Tuition · 8th to 10th", headline: "Maths and science, small batches", priceText: "₹1,200 / month", area: "Station Rd", lat: 19.4190, lng: 72.8190, icon: "ti-school", keywords: "tuition coaching ssc cbse", plan: "Basic", phone: "9800000005", verified: false, days: 4 },
@@ -149,7 +151,7 @@ function visibleAds() {
   const words = $("q").value.toLowerCase().split(/\s+/).filter(w => w.length > 1);
   let list = ads.map(a => ({ a, d: dist(a) })).filter(o => locOff || o.d == null || o.d <= radius);
   if (words.length) {
-    list = list.map(o => { const txt = [o.a.name, o.a.what, o.a.headline, o.a.keywords, o.a.area, o.a.priceText].join(" ").toLowerCase(); return { ...o, sc: words.filter(w => txt.includes(w)).length }; })
+    list = list.map(o => { const txt = searchText(o.a) + " " + localize(o.a, lang).priceText.toLowerCase(); return { ...o, sc: words.filter(w => txt.includes(w)).length }; })
       .filter(o => o.sc > 0).sort((p, r) => r.sc - p.sc || (p.d ?? 0) - (r.d ?? 0));
   }
   return { list, searching: words.length > 0 };
@@ -249,14 +251,15 @@ function act(a, what) {
   if (what === "call") { bump(a.id, "calls", 1); location.href = "tel:+91" + a.phone; }
   if (what === "wa") { bump(a.id, "whatsapps", 1); open(`https://wa.me/91${a.phone}?text=${encodeURIComponent(t.waText)}`, "_blank"); }
   if (what === "share") {
-    const text = `${a.name} · ${a.headline} · ${a.priceText} (${a.area})`;
+    const lo = localize(a, lang); const text = `${a.name} · ${lo.headline} · ${lo.priceText} (${a.area})`;
     if (navigator.share) navigator.share({ title: "My Local AD", text, url: location.origin + location.pathname }).catch(() => {});
     else open(`https://wa.me/?text=${encodeURIComponent(text + " " + location.origin + location.pathname)}`, "_blank");
   }
   if (what === "report") openReport(a);
 }
 
-function openDetail(a) {
+function openDetail(a0) {
+  const a = { ...a0, ...localize(a0, lang) };
   const t = T[lang], d = distOf[a.id];
   const days = a.updatedMs ? Math.floor((Date.now() - a.updatedMs) / 864e5) : null;
   $("det").innerHTML = `

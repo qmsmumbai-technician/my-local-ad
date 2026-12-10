@@ -58,6 +58,76 @@ export const T = {
   }
 };
 
+// Language code + "km" word for each language
+Object.assign(T.en, { code: "en", km: "km" });
+Object.assign(T.hi, { code: "hi", km: "किमी" });
+Object.assign(T.mr, { code: "mr", km: "किमी" });
+Object.assign(T.gu, { code: "gu", km: "કિમી" });
+
+// Common price words, switched to the customer's language automatically (longest phrases first)
+const PRICE_WORDS = [
+  ["call for price", "कीमत के लिए कॉल करें", "किमतीसाठी कॉल करा", "કિંમત માટે કૉલ કરો"],
+  ["call for best rate", "बेस्ट रेट के लिए कॉल करें", "सर्वोत्तम दरासाठी कॉल करा", "શ્રેષ્ઠ ભાવ માટે કૉલ કરો"],
+  ["rate as per work", "काम के अनुसार रेट", "कामानुसार दर", "કામ પ્રમાણે ભાવ"],
+  ["as per work", "काम के अनुसार", "कामानुसार", "કામ પ્રમાણે"],
+  ["visit charge", "विज़िट चार्ज", "व्हिजिट चार्ज", "વિઝિટ ચાર્જ"],
+  ["starting from", "शुरुआती", "सुरुवात", "શરૂઆત"],
+  ["per month", "प्रति महीना", "प्रति महिना", "પ્રતિ મહિનો"],
+  ["per day", "प्रति दिन", "प्रति दिवस", "પ્રતિ દિવસ"],
+  ["per hour", "प्रति घंटा", "प्रति तास", "પ્રતિ કલાક"],
+  ["per kg", "प्रति किलो", "प्रति किलो", "પ્રતિ કિલો"],
+  ["per piece", "प्रति पीस", "प्रति नग", "પ્રતિ પીસ"],
+  ["starting", "शुरुआती", "सुरुवात", "શરૂઆત"],
+  ["from", "शुरुआती", "सुरुवात", "શરૂઆત"],
+  ["months", "महीने", "महिने", "મહિના"],
+  ["month", "महीना", "महिना", "મહિનો"],
+  ["weeks", "हफ़्ते", "आठवडे", "અઠવાડિયાં"],
+  ["week", "हफ़्ता", "आठवडा", "અઠવાડિયું"],
+  ["days", "दिन", "दिवस", "દિવસ"],
+  ["day", "दिन", "दिवस", "દિવસ"],
+  ["hours", "घंटे", "तास", "કલાક"],
+  ["hour", "घंटा", "तास", "કલાક"],
+  ["each", "प्रति पीस", "प्रति नग", "દરેક"],
+  ["pieces", "पीस", "नग", "પીસ"],
+  ["piece", "पीस", "नग", "પીસ"],
+  ["visit", "विज़िट", "व्हिजिट", "વિઝિટ"],
+  ["checkup", "जांच", "तपासणी", "તપાસ"],
+  ["kg", "किलो", "किलो", "કિલો"],
+  ["dozen", "दर्जन", "डझन", "ડઝન"],
+  ["litre", "लीटर", "लिटर", "લિટર"],
+  ["only", "सिर्फ़", "फक्त", "ફક્ત"],
+  ["free", "मुफ़्त", "मोफत", "મફત"],
+  ["onwards", "से शुरू", "पासून", "થી શરૂ"],
+  ["per", "प्रति", "प्रति", "પ્રતિ"]
+];
+const LANG_IX = { hi: 1, mr: 2, gu: 3 };
+export function translatePrice(text, lang) {
+  const ix = LANG_IX[lang]; if (!ix || !text) return text || "";
+  let out = String(text);
+  for (const row of PRICE_WORDS) {
+    const re = new RegExp("(^|[^A-Za-z])" + row[0].replace(/ /g, "\\s+") + "(?![A-Za-z])", "gi");
+    out = out.replace(re, (m, pre) => pre + row[ix]);
+  }
+  return out;
+}
+
+// The ad's text in a given language: admin translations where given, otherwise the original
+export function localize(ad, lang) {
+  const tr = (ad.tr && ad.tr[lang]) || {};
+  return {
+    what: tr.what || ad.what || "",
+    headline: tr.headline || ad.headline || "",
+    priceText: lang === "en" ? (ad.priceText || "") : translatePrice(ad.priceText, lang)
+  };
+}
+
+// All text of an ad in every language (used by search)
+export function searchText(ad) {
+  const parts = [ad.name, ad.what, ad.headline, ad.keywords, ad.area, ad.priceText];
+  if (ad.tr) for (const k of Object.keys(ad.tr)) parts.push(ad.tr[k].what, ad.tr[k].headline);
+  return parts.filter(Boolean).join(" ").toLowerCase();
+}
+
 // Messages the admin sends to sellers, in the seller's language
 export const SELLER_MSG = {
   approval: {
@@ -109,8 +179,9 @@ export function parseLatLng(text) {
 export const toMillis = t => t ? (typeof t.toMillis === "function" ? t.toMillis() : (t.seconds ? t.seconds * 1000 : +t)) : 0;
 
 // The ad card as customers see it
-export function cardHtml(ad, distKm, t) {
-  const tag = esc(ad.area) + (distKm != null ? ` · ${fmtKm(distKm)} km` : "");
+export function cardHtml(ad0, distKm, t) {
+  const ad = { ...ad0, ...localize(ad0, t.code || "en") };
+  const tag = esc(ad.area) + (distKm != null ? ` · ${fmtKm(distKm)} ${esc(t.km || "km")}` : "");
   return `<div class="ad" data-id="${esc(ad.id)}">
   <div class="hd"><div class="ic"><i class="ti ${esc(ad.icon || "ti-building-store")}" aria-hidden="true"></i></div>
     <div class="hdt"><div class="nm">${esc(ad.name)}</div><div class="wt">${esc(ad.what)}</div></div>
