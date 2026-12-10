@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My Local AD</title>
+<meta name="description" content="See who is selling what, at what price, near you.">
+<meta name="theme-color" content="#F28C28">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="My Local AD">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#FFF8F1;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Noto Sans Gujarati",sans-serif;color:#2B1A0A;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;max-width:560px;margin:0 auto;overflow:hidden}
+header{background:#F28C28;color:#3A1A00;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top))}
+.row{display:flex;align-items:center;gap:8px}
+.logo{width:32px;height:32px;border-radius:8px;background:#fff;color:#C2410C;display:flex;align-items:center;justify-content:center;font-size:19px}
+.title{font-size:20px;font-weight:700}
+.lrow{display:flex;gap:6px;margin-top:10px}
+.lrow button{flex:1;font:inherit;font-size:14px;padding:7px 0;border-radius:999px;border:1.5px solid #fff;background:transparent;color:#3A1A00;font-weight:600;cursor:pointer}
+.lrow button.on{background:#fff;color:#9A3412}
+.lrow.ask button{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{background:rgba(255,255,255,.45)}}
+.hbtn{margin-left:auto;background:#fff;color:#9A3412;border:0;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;font-weight:600;display:flex;align-items:center;gap:4px;cursor:pointer}
+.loc{display:flex;align-items:center;gap:5px;font-size:13px;margin-top:7px}
+.loc select{font:inherit;font-size:13px;background:transparent;border:0;color:#3A1A00;font-weight:600;padding:0;cursor:pointer}
+.sw{position:relative;margin-top:10px}
+.sw i.s{position:absolute;left:11px;top:10px;font-size:19px;color:#9A3412}
+#q{width:100%;font:inherit;font-size:15px;padding:10px 38px;border:0;border-radius:10px;background:#fff;color:#2B1A0A;outline:none}
+#clr{position:absolute;right:6px;top:4px;border:0;background:transparent;font-size:20px;color:#9A3412;padding:6px;cursor:pointer;display:none}
+.status{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#7A5A3A;padding:8px 14px}
+.status .r{margin-left:auto}
+#vp{flex:1;overflow:hidden;position:relative;touch-action:none}
+#track{will-change:transform}
+.msg{padding:48px 24px;text-align:center;font-size:15px;color:#7A5A3A;line-height:1.6}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 12px;font-size:17px}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:16px;padding:13px 14px;margin-bottom:8px;border:1px solid #F3D9BF;border-radius:10px;background:#FFF8F1;color:#2B1A0A;cursor:pointer}
+.opt.on{background:#F28C28;border-color:#F28C28;color:#3A1A00;font-weight:600}
+#det{position:fixed;inset:0;background:#FFF8F1;z-index:10;display:none;flex-direction:column;max-width:560px;margin:0 auto;overflow-y:auto}
+.dtop{background:#F28C28;color:#3A1A00;padding:12px 14px 18px;padding-top:calc(12px + env(safe-area-inset-top))}
+.ibtn{background:transparent;border:0;font-size:24px;color:#3A1A00;cursor:pointer;padding:4px}
+.dbody{padding:16px}
+.big{display:flex;gap:10px;margin-top:18px}
+.big .b{flex:1;padding:13px 0;font-size:16px}
+.small{font-size:14px;color:#7A5A3A;line-height:1.9;margin-top:12px}
+.rep{display:block;margin:22px auto 0;background:transparent;border:0;font:inherit;font-size:13px;color:#7A5A3A;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2B1A0A;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;display:none;max-width:90%}
+.demo{background:#FAEEDA;color:#633806;font-size:12px;text-align:center;padding:4px}
+</style>
+</head>
+<body>
+<div class="demo" id="demo" hidden></div>
+<header>
+  <div class="row">
+    <div class="logo"><i class="ti ti-speakerphone" aria-hidden="true"></i></div>
+    <div class="title">My Local AD</div>
+  </div>
+  <div class="lrow" id="langRow" role="group" aria-label="Language"></div>
+  <div class="loc"><i class="ti ti-map-pin" aria-hidden="true"></i><span id="locTxt"></span> ·
+    <select id="rad" aria-label="Distance"></select></div>
+  <div class="sw"><i class="ti ti-search s" aria-hidden="true"></i><input id="q" type="search" autocomplete="off"><button id="clr" aria-label="Clear"><i class="ti ti-x"></i></button></div>
+</header>
+<div class="status"><i class="ti ti-player-play" id="stIc" aria-hidden="true"></i><span id="stTx"></span><span class="r" id="cnt"></span></div>
+<div id="vp"><div id="track"></div></div>
+
+<div id="det"></div>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { firebaseConfig, isDemo } from "./firebase-config.js";
+import { T, LANGS, esc, cardHtml, CARD_CSS, km, fmtKm, repeatsFor, toMillis, localize, searchText } from "./shared.js";
+
+const st = document.createElement("style"); st.textContent = CARD_CSS; document.head.appendChild(st);
+const $ = id => document.getElementById(id);
+
+// ---------- settings saved on this phone ----------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("mla_" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("mla_" + k, JSON.stringify(v)); } catch {} }
+};
+let lang = store.get("lang", null);
+let radius = store.get("radius", 5);
+let me = store.get("loc", null);        // {lat,lng}
+let locOff = false;
+
+// ---------- data ----------
+let db = null, fs = null;
+let ads = [];
+
+const DEMO = [
+  { name: "Annapurna Tiffin", what: "Tiffin service", headline: "Fresh home-made veg tiffin, delivered daily", priceText: "₹2,400 / month", area: "Nallasopara W", lat: 19.4185, lng: 72.8170, icon: "ti-tools-kitchen-2", keywords: "dabba lunch meals डबा टिफ़िन", plan: "Gold", phone: "9800000001", verified: true, days: 2,
+    tr: { hi: { what: "टिफ़िन सेवा", headline: "रोज़ ताज़ा घर का बना शाकाहारी टिफ़िन, घर तक" }, mr: { what: "डबा सेवा", headline: "रोज ताजा घरगुती शाकाहारी डबा, घरपोच" }, gu: { what: "ટિફિન સેવા", headline: "રોજ તાજું ઘરે બનાવેલું શાકાહારી ટિફિન, ઘરે પહોંચાડીએ" } } },
+  { name: "Ramesh Patil", what: "Electrician · 12 years", headline: "Fan, light and wiring work, same day visit", priceText: "₹150 visit charge", area: "Achole Rd", lat: 19.4230, lng: 72.8270, icon: "ti-bolt", keywords: "electric wiring inverter बिजली", plan: "Basic", phone: "9800000002", verified: true, days: 1,
+    tr: { hi: { what: "इलेक्ट्रीशियन · 12 साल", headline: "पंखा, लाइट और वायरिंग का काम, उसी दिन" }, mr: { what: "इलेक्ट्रिशियन · 12 वर्षे", headline: "पंखा, लाइट आणि वायरिंगचे काम, त्याच दिवशी" }, gu: { what: "ઇલેક્ટ્રિશિયન · 12 વર્ષ", headline: "પંખો, લાઇટ અને વાયરિંગનું કામ, એ જ દિવસે" } } },
+  { name: "Riya Boutique", what: "Ladies wear", headline: "Cotton kurtis, all sizes, new stock", priceText: "₹349 each", area: "Tulinj Rd", lat: 19.4300, lng: 72.8200, icon: "ti-shirt", keywords: "kurti clothes dress कुर्ती", plan: "Silver", phone: "9800000003", verified: false, days: 3, tr: { hi: { what: "लेडीज़ कपड़े", headline: "कॉटन कुर्ती, सभी साइज़, नया स्टॉक" }, mr: { what: "महिलांचे कपडे", headline: "कॉटन कुर्ती, सर्व साइज, नवीन स्टॉक" }, gu: { what: "મહિલાઓનાં કપડાં", headline: "કોટન કુર્તી, બધી સાઇઝ, નવો સ્ટોક" } } },
+  { name: "Cool Point AC", what: "AC service", headline: "AC cleaning and gas check, same day", priceText: "Starting ₹499", area: "Achole Rd", lat: 19.4150, lng: 72.8300, icon: "ti-air-conditioning", keywords: "ac repair cooling", plan: "Basic", phone: "9800000004", verified: true, days: 1, tr: { hi: { what: "AC सर्विस", headline: "AC की सफ़ाई और गैस चेक, उसी दिन" }, mr: { what: "AC सर्व्हिस", headline: "AC ची साफसफाई आणि गॅस तपासणी, त्याच दिवशी" }, gu: { what: "AC સર્વિસ", headline: "AC ની સફાઈ અને ગેસ ચેક, એ જ દિવસે" } } },
+  { name: "Joshi Classes", what: "Tuition · 8th to 10th", headline: "Maths and science, small batches", priceText: "₹1,200 / month", area: "Station Rd", lat: 19.4190, lng: 72.8190, icon: "ti-school", keywords: "tuition coaching ssc cbse", plan: "Basic", phone: "9800000005", verified: false, days: 4, tr: { hi: { what: "ट्यूशन · 8वीं से 10वीं", headline: "गणित और विज्ञान, छोटे बैच" }, mr: { what: "शिकवणी · 8वी ते 10वी", headline: "गणित आणि विज्ञान, लहान बॅच" }, gu: { what: "ટ્યુશન · 8મા થી 10મા", headline: "ગણિત અને વિજ્ઞાન, નાની બેચ" } } },
+  { name: "Patil Fruit Mart", what: "Fruits", headline: "Fresh Alphonso mangoes from Ratnagiri", priceText: "₹650 / dozen", area: "Nallasopara E", lat: 19.4210, lng: 72.8350, icon: "ti-apple", keywords: "mango hapus आम", plan: "Basic", phone: "9800000006", verified: true, days: 1, tr: { hi: { what: "फल", headline: "रत्नागिरी के ताज़े हापुस आम" }, mr: { what: "फळे", headline: "रत्नागिरीचे ताजे हापूस आंबे" }, gu: { what: "ફળો", headline: "રત્નાગિરીની તાજી હાફૂસ કેરી" } } },
+  { name: "Sana Khan", what: "Mehendi artist", headline: "Bridal and party mehendi at your home", priceText: "Call for price", area: "Vasai Rd", lat: 19.3800, lng: 72.8300, icon: "ti-brush", keywords: "mehndi henna wedding मेहंदी", plan: "Basic", phone: "9800000007", verified: false, days: 6, tr: { hi: { what: "मेहंदी आर्टिस्ट", headline: "दुल्हन और पार्टी मेहंदी, आपके घर पर" }, mr: { what: "मेहंदी कलाकार", headline: "नवरी आणि पार्टी मेहंदी, तुमच्या घरी" }, gu: { what: "મહેંદી આર્ટિસ્ટ", headline: "દુલ્હન અને પાર્ટી મહેંદી, તમારા ઘરે" } } },
+  { name: "Fix-It Hub", what: "Mobile and laptop repair", headline: "Screen, battery and charging issues", priceText: "₹199 checkup", area: "Station Rd", lat: 19.4175, lng: 72.8180, icon: "ti-device-mobile", keywords: "phone mobile laptop repair", plan: "Basic", phone: "9800000008", verified: true, days: 2, tr: { hi: { what: "मोबाइल और लैपटॉप रिपेयर", headline: "स्क्रीन, बैटरी और चार्जिंग की समस्या" }, mr: { what: "मोबाइल आणि लॅपटॉप दुरुस्ती", headline: "स्क्रीन, बॅटरी आणि चार्जिंगच्या अडचणी" }, gu: { what: "મોબાઇલ અને લેપટોપ રિપેર", headline: "સ્ક્રીન, બેટરી અને ચાર્જિંગની તકલીફ" } } },
+  { name: "Aqua Care", what: "RO service", headline: "Water purifier service and filter change", priceText: "₹350 / visit", area: "Achole Rd", lat: 19.4240, lng: 72.8280, icon: "ti-droplet", keywords: "ro water filter purifier", plan: "Basic", phone: "9800000009", verified: false, days: 8, tr: { hi: { what: "RO सर्विस", headline: "वॉटर प्यूरीफ़ायर सर्विस और फ़िल्टर बदलना" }, mr: { what: "RO सर्व्हिस", headline: "वॉटर प्युरिफायर सर्व्हिस आणि फिल्टर बदल" }, gu: { what: "RO સર્વિસ", headline: "વોટર પ્યુરિફાયર સર્વિસ અને ફિલ્ટર બદલવું" } } },
+  { name: "Sweet Crumbs", what: "Home bakery", headline: "Birthday cakes, eggless available", priceText: "₹750 / kg", area: "Vasai Rd", lat: 19.3850, lng: 72.8320, icon: "ti-cake", keywords: "cake bakery birthday केक", plan: "Silver", phone: "9800000010", verified: false, days: 2, tr: { hi: { what: "होम बेकरी", headline: "बर्थडे केक, एगलेस भी मिलता है" }, mr: { what: "होम बेकरी", headline: "वाढदिवसाचे केक, एगलेसही मिळतात" }, gu: { what: "હોમ બેકરી", headline: "બર્થડે કેક, એગલેસ પણ મળે છે" } } }
+].map((a, i) => ({ ...a, id: "demo" + i, updatedMs: Date.now() - a.days * 864e5 }));
+
+async function loadAds() {
+  if (isDemo) {
+    ads = DEMO;
+    $("demo").hidden = false;
+    if (!me) { me = { lat: 19.4185, lng: 72.8175 }; }
+    return;
+  }
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  fs = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+  db = fs.getFirestore(initializeApp(firebaseConfig));
+  const snap = await fs.getDocs(fs.query(fs.collection(db, "ads"), fs.where("status", "==", "live")));
+  ads = snap.docs.map(d => ({ id: d.id, ...d.data(), updatedMs: toMillis(d.data().updatedAt) }));
+}
+
+// ---------- stats (views, calls, WhatsApp) ----------
+const today = () => new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10); // India date
+const pendingViews = {};
+const seen = store.get("seen", {});
+function countView(id) {
+  const now = Date.now();
+  if (seen[id] && now - seen[id] < 36e5) return; // once per hour per phone
+  seen[id] = now; pendingViews[id] = (pendingViews[id] || 0) + 1;
+}
+async function bump(id, field, n) {
+  if (!db || !fs) return;
+  const d = today();
+  try { await fs.setDoc(fs.doc(db, "adStats", `${id}_${d}`), { adId: id, date: d, [field]: fs.increment(n) }, { merge: true }); } catch (e) { console.warn("stat", e); }
+}
+function flushViews() {
+  for (const id of Object.keys(pendingViews)) { const n = Math.min(pendingViews[id], 50); delete pendingViews[id]; bump(id, "views", n); }
+  for (const k of Object.keys(seen)) if (Date.now() - seen[k] > 36e5) delete seen[k];
+  store.set("seen", seen);
+}
+setInterval(flushViews, 20000);
+addEventListener("pagehide", flushViews);
+document.addEventListener("visibilitychange", () => { if (document.hidden) flushViews(); });
+
+// ---------- distance + search ----------
+function dist(a) { return me && typeof a.lat === "number" ? km(me.lat, me.lng, a.lat, a.lng) : null; }
+function visibleAds() {
+  const words = $("q").value.toLowerCase().split(/\s+/).filter(w => w.length > 1);
+  let list = ads.map(a => ({ a, d: dist(a) })).filter(o => locOff || o.d == null || o.d <= radius);
+  if (words.length) {
+    list = list.map(o => { const txt = searchText(o.a) + " " + localize(o.a, lang).priceText.toLowerCase(); return { ...o, sc: words.filter(w => txt.includes(w)).length }; })
+      .filter(o => o.sc > 0).sort((p, r) => r.sc - p.sc || (p.d ?? 0) - (r.d ?? 0));
+  }
+  return { list, searching: words.length > 0 };
+}
+
+// ---------- the loop: each plan repeats its ad more often ----------
+let slots = [], slotIx = 0, distOf = {};
+function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+function makeSlots(list, searching) {
+  if (searching) return list.map(o => o.a); // search results: best matches first, no repeats
+  const gold = shuffle(list.filter(o => o.a.plan === "Gold")), rest = shuffle(list.filter(o => o.a.plan !== "Gold"));
+  const base = [...gold, ...rest], n = base.length, out = [];
+  base.forEach((o, i) => { const r = repeatsFor(o.a.plan); for (let k = 0; k < r; k++) out.push({ a: o.a, p: (i / n + k) / r }); });
+  out.sort((x, y) => x.p - y.p);
+  const seq = out.map(o => o.a);
+  for (let i = 1; i < seq.length; i++) if (seq[i].id === seq[i - 1].id) { // avoid the same ad twice in a row
+    const j = seq.findIndex((s, k) => k > i && s.id !== seq[i].id && (k + 1 >= seq.length || seq[k + 1].id !== seq[i].id));
+    if (j > 0) [seq[i], seq[j]] = [seq[j], seq[i]];
+  }
+  return seq;
+}
+
+// ---------- feed rendering + auto scroll ----------
+const track = $("track"), vp = $("vp");
+let y = 0, pausedUntil = 0, detailOpen = false, autoScroll = true, loopCount = 0;
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) countView(e.target.dataset.id); }), { root: vp, threshold: 0.6 });
+
+function appendNext() {
+  if (!slots.length) return false;
+  const a = slots[slotIx];
+  slotIx++;
+  if (slotIx >= slots.length) { slotIx = 0; loopCount++; }
+  const wrap = document.createElement("div");
+  wrap.innerHTML = cardHtml(a, distOf[a.id], T[lang]);
+  const el = wrap.firstElementChild;
+  track.appendChild(el); io.observe(el);
+  return true;
+}
+function fill() {
+  let guard = 0;
+  if (!autoScroll) return;
+  while (track.scrollHeight - y < vp.clientHeight * 2 && guard++ < 60) if (!appendNext()) break;
+  // remove cards that went off the top
+  while (track.children.length > 1) {
+    const second = track.children[1];
+    if (second.offsetTop > y) break;
+    const shift = second.offsetTop;
+    io.unobserve(track.children[0]); track.children[0].remove();
+    y -= shift;
+  }
+}
+function render() {
+  const t = T[lang];
+  const { list, searching } = visibleAds();
+  distOf = {}; list.forEach(o => distOf[o.a.id] = o.d);
+  track.querySelectorAll(".ad").forEach(el => io.unobserve(el));
+  track.innerHTML = ""; y = 0; track.style.transform = "translateY(0)";
+  $("cnt").textContent = searching ? t.matching(list.length) : t.adsNear(list.length);
+  if (!list.length) { track.innerHTML = `<div class="msg">${esc(ads.length ? t.noAds : t.noAds)}</div>`; slots = []; autoScroll = false; return; }
+  slots = makeSlots(list, searching); slotIx = 0;
+  autoScroll = list.length >= 4; // a handful of ads: show them still, no endless repeat
+  if (autoScroll) fill(); else slots.forEach(() => appendNext());
+}
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(64, now - last); last = now;
+  const paused = needPick || detailOpen || now < pausedUntil || !autoScroll || document.hidden || sheetOpen;
+  const t = T[lang];
+  $("stTx").textContent = needPick ? "Choose your language above · भाषा चुनें ↑" : !autoScroll ? "" : (paused ? t.paused : t.playing);
+  $("stIc").className = "ti " + (!autoScroll ? "" : paused ? "ti-player-pause" : "ti-player-play");
+  if (!paused) { y += dt * 0.03; fill(); } // about 30 px per second
+  track.style.transform = `translateY(${-y}px)`;
+  requestAnimationFrame(tick);
+}
+
+// touch: pause, drag to scroll, tap to open
+let drag = null;
+vp.addEventListener("pointerdown", e => { pausedUntil = performance.now() + 5000; drag = { y0: e.clientY, yy: y, moved: false }; });
+vp.addEventListener("pointermove", e => {
+  if (!drag) return; const dy = e.clientY - drag.y0;
+  if (Math.abs(dy) > 8) drag.moved = true;
+  if (drag.moved && autoScroll) { y = Math.max(0, drag.yy - dy); fill(); pausedUntil = performance.now() + 5000; }
+});
+vp.addEventListener("pointerup", e => {
+  const d = drag; drag = null; if (!d || d.moved) return;
+  const card = e.target.closest(".ad"); if (!card) return;
+  const a = ads.find(x => x.id === card.dataset.id); if (!a) return;
+  const btn = e.target.closest("[data-act]");
+  if (btn) act(a, btn.dataset.act); else openDetail(a);
+});
+vp.addEventListener("pointercancel", () => drag = null);
+vp.addEventListener("wheel", e => { if (!autoScroll) return; y = Math.max(0, y + e.deltaY); fill(); pausedUntil = performance.now() + 5000; }, { passive: true });
+
+// ---------- actions ----------
+function act(a, what) {
+  const t = T[lang];
+  if (what === "call") { bump(a.id, "calls", 1); location.href = "tel:+91" + a.phone; }
+  if (what === "wa") { bump(a.id, "whatsapps", 1); open(`https://wa.me/91${a.phone}?text=${encodeURIComponent(t.waText)}`, "_blank"); }
+  if (what === "share") {
+    const lo = localize(a, lang); const text = `${a.name} · ${lo.headline} · ${lo.priceText} (${a.area})`;
+    if (navigator.share) navigator.share({ title: "My Local AD", text, url: location.origin + location.pathname }).catch(() => {});
+    else open(`https://wa.me/?text=${encodeURIComponent(text + " " + location.origin + location.pathname)}`, "_blank");
+  }
+  if (what === "report") openReport(a);
+}
+
+function openDetail(a0) {
+  const a = { ...a0, ...localize(a0, lang) };
+  const t = T[lang], d = distOf[a.id];
+  const days = a.updatedMs ? Math.floor((Date.now() - a.updatedMs) / 864e5) : null;
+  $("det").innerHTML = `
+  <div class="dtop"><div class="row"><button class="ibtn" id="bk" aria-label="${esc(t.back)}"><i class="ti ti-arrow-left"></i></button>
+    <button class="ibtn" style="margin-left:auto" data-act="share" aria-label="${esc(t.share)}"><i class="ti ti-share"></i></button></div>
+    <div class="row" style="margin-top:12px"><div class="logo" style="width:48px;height:48px;font-size:28px"><i class="ti ${esc(a.icon || "ti-building-store")}" aria-hidden="true"></i></div>
+    <div style="min-width:0"><div style="font-size:22px;font-weight:700;line-height:1.2">${esc(a.name)}</div><div style="font-size:13.5px">${esc(a.what)}</div></div></div></div>
+  <div class="dbody">
+    <div style="font-size:17px;line-height:1.45">${esc(a.headline)}</div>
+    <div class="pr" style="font-size:30px;margin-top:10px">${esc(a.priceText)}</div>
+    <div class="small">
+      <div><i class="ti ti-map-pin" aria-hidden="true"></i> ${esc(a.area)}${d != null ? " · " + esc(t.away(fmtKm(d))) : ""}</div>
+      ${days != null ? `<div><i class="ti ti-clock" aria-hidden="true"></i> ${esc(t.updated(days))}</div>` : ""}
+      ${a.verified ? `<div style="color:#3B6D11"><i class="ti ti-rosette-discount-check" aria-hidden="true"></i> ${esc(t.verified)}</div>` : ""}
+    </div>
+    <div class="big"><button class="b bc" data-act="call"><i class="ti ti-phone" aria-hidden="true"></i> ${esc(t.call)}</button>
+      <button class="b bw" data-act="wa"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> WhatsApp</button></div>
+    <button class="rep" data-act="report"><i class="ti ti-flag" aria-hidden="true"></i> ${esc(t.report)}</button>
+  </div>`;
+  $("det").style.display = "flex"; detailOpen = true;
+  history.pushState({ det: 1 }, "");
+  $("bk").onclick = () => history.back();
+  $("det").querySelectorAll("[data-act]").forEach(b => b.onclick = () => act(a, b.dataset.act));
+}
+function closeDetail() { $("det").style.display = "none"; detailOpen = false; pausedUntil = performance.now() + 1500; }
+addEventListener("popstate", () => { if (sheetOpen) closeSheet(); else if (detailOpen) closeDetail(); });
+
+// ---------- bottom sheets (language, report) ----------
+let sheetOpen = false;
+function openSheet(html) { $("sheet").innerHTML = html; $("sheetBg").style.display = "flex"; sheetOpen = true; }
+function closeSheet() { $("sheetBg").style.display = "none"; sheetOpen = false; }
+$("sheetBg").addEventListener("click", e => { if (e.target === $("sheetBg")) closeSheet(); });
+
+// language row at the top: first visit waits for a tap before scrolling starts
+let needPick = false;
+function drawLangRow() {
+  $("langRow").innerHTML = Object.entries(LANGS).map(([k, v]) => `<button class="${!needPick && k === lang ? "on" : ""}" data-l="${k}">${v}</button>`).join("");
+  $("langRow").classList.toggle("ask", needPick);
+  $("langRow").querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
+    const changed = b.dataset.l !== lang || needPick;
+    lang = b.dataset.l; store.set("lang", lang); needPick = false;
+    applyLang(); if (changed) render();
+  });
+}
+function openReport(a) {
+  const t = T[lang];
+  openSheet(`<h3>${esc(t.reportTitle)}</h3>` + t.reasons.map((r, i) => `<button class="opt" data-r="${i}">${esc(r)}</button>`).join("") +
+    `<button class="opt" data-x="1" style="text-align:center;background:#fff">${esc(t.cancel)}</button>`);
+  $("sheet").querySelectorAll("[data-r]").forEach(b => b.onclick = async () => {
+    closeSheet(); toast(t.reportThanks);
+    if (db && fs) try { await fs.addDoc(fs.collection(db, "reports"), { adId: a.id, reason: T.en.reasons[+b.dataset.r], lang, createdAt: fs.serverTimestamp() }); } catch (e) { console.warn(e); }
+  });
+  $("sheet").querySelector("[data-x]").onclick = closeSheet;
+}
+function toast(m) { const el = $("toast"); el.textContent = m; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", 2600); }
+
+// ---------- header ----------
+function applyLang() {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  drawLangRow();
+  $("q").placeholder = t.search;
+  $("locTxt").textContent = locOff ? t.locOff : t.near;
+  $("rad").innerHTML = [2, 5, 10, 20].map(r => `<option value="${r}" ${r === radius ? "selected" : ""}>${esc(t.within(r))}</option>`).join("");
+  $("rad").style.display = locOff ? "none" : "";
+  $("demo").textContent = t.demo;
+}
+$("rad").onchange = () => { radius = +$("rad").value; store.set("radius", radius); render(); };
+$("q").addEventListener("input", () => { $("clr").style.display = $("q").value ? "block" : "none"; render(); });
+$("clr").onclick = () => { $("q").value = ""; $("clr").style.display = "none"; render(); };
+
+function getLocation() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null), { enableHighAccuracy: false, timeout: 8000, maximumAge: 10 * 60000 });
+  });
+}
+
+// ---------- start ----------
+async function start() {
+  if (!lang) { lang = "en"; needPick = true; }
+  applyLang();
+  track.innerHTML = `<div class="msg">${esc(T[lang].loading)}</div>`;
+  const [pos] = await Promise.all([isDemo ? Promise.resolve(null) : getLocation(), loadAds().catch(e => { console.error(e); ads = []; })]);
+  if (pos) { me = pos; store.set("loc", me); }
+  locOff = !me;
+  applyLang(); render();
+  requestAnimationFrame(tick);
+}
+start();
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
