@@ -1,5 +1,5 @@
 // My Local AD - "Post your ad" screen (sellers post themselves)
-import { PT, T, WHERE, WHERE_Q, esc, cardHtml, hasBlockedWord, toMillis, serviceSuggestions, autoIcon } from "./shared.js";
+import { PT, T, WHERE, WHERE_Q, esc, cardHtml, hasBlockedWord, toMillis, autoIcon } from "./shared.js";
 
 let C = null;          // context from index.html: { app, db, fs, lang, toast, isDemo, onClose }
 let A = null;          // firebase-auth module
@@ -86,8 +86,7 @@ function draw() {
   if (editing && !loc && typeof a.lat === "number") loc = { lat: a.lat, lng: a.lng };
   shell(`${user ? signedLine() : `<div class="hint2" style="margin-top:0">${esc(p.guestNote)}</div>`}
     <label class="pl">${esc(p.fName)}</label><input class="pi" id="f-name" maxlength="60" value="${esc(a.name || "")}">
-    <label class="pl">${esc(p.fWhat)}</label><input class="pi" id="f-what" maxlength="60" list="svcList" autocomplete="off" value="${esc(a.what || "")}">
-    <datalist id="svcList">${serviceSuggestions(C.lang).map(x => `<option value="${esc(x)}"></option>`).join("")}</datalist>
+    <label class="pl">${esc(p.fWhat)}</label><input class="pi" id="f-what" maxlength="60" value="${esc(a.what || "")}">
     <label class="pl">${esc(p.fPhone)}</label><input class="pi" id="f-phone" inputmode="numeric" maxlength="10" value="${esc(a.phone || "")}">
     <label class="pl">${esc(p.fArea)}</label><input class="pi" id="f-area" maxlength="40" value="${esc(a.area || "")}">
     <label class="pl">${esc(p.fLoc)}</label><button class="b bw" id="f-loc" type="button" style="width:100%;padding:10px 0"><i class="ti ti-current-location" aria-hidden="true"></i> ${esc(p.useLoc)}</button>
