@@ -81,8 +81,9 @@ function draw() {
     }).join("");
     shell(`${signedLine()}<div class="row" style="margin:14px 0 8px"><div class="ph3" style="margin:0">${esc(p.myAds)} (${myAds.length}/3)</div>
       <button class="b bc" id="pNew" style="margin-left:auto"><i class="ti ti-plus" aria-hidden="true"></i> ${esc(p.newAd)}</button></div>
-      <div class="perr" id="pErr">${esc(loadErr)}</div>${items}`);
+      <div class="perr" id="pErr">${esc(loadErr)}</div>${items}${isAnon() ? `<div id="pLost" style="margin-top:14px">${showCode ? codeBox() : `<button class="sb" id="pLostB" style="border:none;background:none;padding:0;text-decoration:underline;color:#8A4B12">${esc(p.lostLink)}</button>`}</div>` : ""}`);
     bindSignOut();
+    if ($("pLostB")) $("pLostB").onclick = () => { showCode = true; $("pLost").innerHTML = codeBox(); };
     $("pNew").onclick = () => { if (myAds.length >= 3) { $("pErr").textContent = p.limit; return; } editing = null; loc = null; mode = "form"; draw(); };
     box().querySelectorAll("[data-m]").forEach(b => b.onclick = () => mineAction(b));
     return;
@@ -123,11 +124,13 @@ function draw() {
 function signedLine() {
   const p = P();
   if (isAnon()) return `<div class="hint2" style="margin-top:0"><i class="ti ti-device-mobile" aria-hidden="true"></i> ${esc(p.phoneOnly)}</div>
-    <div class="hint2" style="background:#fff;border:1px dashed #E0A060;border-radius:10px;padding:8px 10px">${esc(p.codeLabel)}: <b style="font-family:monospace;font-size:17px;letter-spacing:1px;user-select:all">${esc(phoneCode())}</b><br>${esc(p.codeNote)}</div>`;
+`;
   return `<div class="row hint2" style="margin-top:0"><span>${esc(p.signedAs)} ${esc(user ? user.email : "")}</span><button class="sb" id="pOut" style="margin-left:auto">${esc(p.signOut)}</button></div>`;
 }
 function bindSignOut() { const b = $("pOut"); if (b) b.onclick = async () => { await A.signOut(auth); user = null; mode = "choose"; draw(); }; }
 // short code for moving a phone account's ads to a new phone (admin looks it up)
+let showCode = false;
+const codeBox = () => `<div class="hint2" style="background:#fff;border:1px dashed #E0A060;border-radius:10px;padding:8px 10px;margin:0">${esc(P().codeLabel)}: <b style="font-family:monospace;font-size:20px;letter-spacing:2px;user-select:all">${esc(phoneCode())}</b><br>${esc(P().codeNote)}</div>`;
 const phoneCode = () => user ? user.uid.slice(0, 8) : "";
 async function registerCode() {
   if (!isAnon() || !C.db) return;
