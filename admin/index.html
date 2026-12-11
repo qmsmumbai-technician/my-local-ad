@@ -326,7 +326,7 @@ function drawList() {
   const list = ads.filter(a => (filter === "all" || a.status === filter || (filter === "reported" && (a.reportCount || 0) > 0) || (filter === "ending" && a.planEnds && a.planEnds <= soon && a.status === "live")) &&
     (!q || [a.name, a.area, a.phone, a.what, a.ownerEmail].join(" ").toLowerCase().includes(q)));
   const names = { draft: "Draft", waiting: "Waiting for YES", live: "Live", paused: "Paused", pending: "To approve", rejected: "Rejected" };
-  const by = a => a.ownerUid ? `Seller: ${esc(a.ownerEmail || "Google account")}${sellers[a.ownerUid] && sellers[a.ownerUid].trusted ? " · trusted" : ""}${sellers[a.ownerUid] && sellers[a.ownerUid].blocked ? " · BLOCKED" : ""}` : a.guest ? "Seller: no account (guest)" : "Posted by admin";
+  const by = a => a.ownerUid && a.guest ? "Seller: no Gmail (phone account) · edits need approval" : a.ownerUid ? `Seller: ${esc(a.ownerEmail || "Google account")}${sellers[a.ownerUid] && sellers[a.ownerUid].trusted ? " · trusted" : ""}${sellers[a.ownerUid] && sellers[a.ownerUid].blocked ? " · BLOCKED" : ""}` : a.guest ? "Seller: no account (guest)" : "Posted by admin";
   const pend = list.filter(a => a.status === "pending");
   $("list").innerHTML = (pend.length ? `<div class="qbar"><input type="checkbox" class="ck" id="ckAll"><span style="font-size:13px">Select all (${pend.length})</span><button class="sm pri" id="apAll" style="margin-left:auto">Approve checked</button></div>` : "") +
     (list.length ? list.map(a => `<div class="list-item">
@@ -359,7 +359,7 @@ function drawList() {
 $("lq").addEventListener("input", drawList);
 
 async function trustSeller(a) {
-  if (!a.ownerUid) return;
+  if (!a.ownerUid || a.guest) return; // phone-only (guest) sellers are never auto-trusted
   await F.setDoc(F.doc(db, "sellers", a.ownerUid), { trusted: true, email: a.ownerEmail || "" }, { merge: true });
 }
 async function approve(a) {
