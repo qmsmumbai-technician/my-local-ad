@@ -14,7 +14,7 @@ export const ICONS = [
   ["ti-school", "Classes / tuition"], ["ti-yoga", "Yoga / fitness"], ["ti-car", "Car / driver"],
   ["ti-truck", "Transport"], ["ti-home", "Property / rent"], ["ti-paint", "Painter"],
   ["ti-hammer", "Carpenter"], ["ti-stethoscope", "Clinic"], ["ti-first-aid-kit", "Doctor"], ["ti-paw", "Pets"], ["ti-camera", "Photographer"],
-  ["ti-baby-carriage", "Baby care"], ["ti-spray", "Cleaning / maid"], ["ti-chef-hat", "Cook"], ["ti-wash-machine", "Laundry"],
+  ["ti-baby-bottle", "Baby care"], ["ti-spray", "Cleaning / maid"], ["ti-chef-hat", "Cook"], ["ti-wash-machine", "Laundry"],
   ["ti-barbell", "Gym"], ["ti-confetti", "Event / decoration"], ["ti-truck-delivery", "Grocery delivery"]
 ];
 
@@ -206,8 +206,8 @@ export function cardHtml(ad0, distKm, t) {
   const ad = { ...ad0, ...localize(ad0, t.code || "en") };
   const tag = esc(ad.area) + (distKm != null ? ` · ${fmtKm(distKm)} ${esc(t.km || "km")}` : "");
   return `<div class="ad" data-id="${esc(ad.id)}">
-  <div class="hd"><div class="ic"><i class="ti ${esc(ad.icon || "ti-building-store")}" aria-hidden="true"></i></div>
-    <div class="hdt"><div class="nm">${esc(ad.name)}</div><div class="wt">${esc(ad.what)}${WHERE[ad.where] ? `${ad.what ? " · " : ""}<span class="wh"><i class="ti ${WHERE[ad.where].icon}" aria-hidden="true"></i> ${esc(whereLabel(ad.where, t.code || "en"))}</span>` : ""}</div></div>
+  <div class="hd"><div class="ic"><i class="ti ${esc(ad.icon === "ti-baby-carriage" ? "ti-baby-bottle" : (ad.icon || "ti-building-store"))}" aria-hidden="true"></i></div>
+    <div class="hdt"><div class="nm">${esc(ad.name)}</div>${ad.what ? `<div class="wt">${esc(ad.what)}</div>` : ""}${WHERE[ad.where] ? `<div class="wt wh"><i class="ti ${WHERE[ad.where].icon}" aria-hidden="true"></i> ${esc(whereLabel(ad.where, t.code || "en"))}</div>` : ""}</div>
     <span class="tag">${tag}</span></div>
   <div class="bd"><div class="bl"><div class="hl">${esc(ad.headline)}</div><div class="pr">${esc(ad.priceText)}</div></div>
     <div class="bt"><button class="b bc" data-act="call"><i class="ti ti-phone" aria-hidden="true"></i> ${esc(t.call)}</button>
@@ -366,7 +366,7 @@ export function hasBlockedWord(text) {
 // ---------- Services: suggestions for "What you do" + automatic icon ----------
 // [icon, English, Hindi, Marathi, Gujarati, match words]
 export const SERVICES = [
-  ["ti-baby-carriage", "Baby sitting / baby care", "बच्चों की देखभाल", "बाळाची काळजी", "બાળકની સંભાળ", "baby babysit nanny aaya creche daycare आया बच्चे बाळ બાળક"],
+  ["ti-baby-bottle", "Baby sitting / baby care", "बच्चों की देखभाल", "बाळाची काळजी", "બાળકની સંભાળ", "baby babysit nanny aaya creche daycare आया बच्चे बाळ બાળક"],
   ["ti-chef-hat", "Cook", "कुक / खाना बनाने वाली", "स्वयंपाकी", "રસોઈયા", "cook chef rasoi स्वयंपाक રસોઈ"],
   ["ti-spray", "Cleaning / maid", "सफ़ाई / कामवाली बाई", "साफसफाई / मोलकरीण", "સફાઈ / કામવાળી", "maid cleaning clean bai kaamwali safai सफ़ाई सफाई मोलकरीण કામવાળી"],
   ["ti-wash-machine", "Laundry / ironing", "कपड़े धुलाई / प्रेस", "लॉन्ड्री / इस्त्री", "લોન્ડ્રી / ઇસ્ત્રી", "laundry iron ironing press dhobi धोबी इस्त्री ઇસ્ત્રી"],

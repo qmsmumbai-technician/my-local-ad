@@ -93,7 +93,6 @@ function draw() {
     <div class="hint2" id="locHint" style="margin-top:4px">${loc ? esc(p.locSet) + ` ✓` : ""}</div>
     <label class="pl">${esc(p.fPrice)}</label><input class="pi" id="f-price" maxlength="50" value="${esc(a.priceText || "")}">
     <label class="pl">${esc(p.fHead)}</label><input class="pi" id="f-head" maxlength="120" value="${esc(a.headline || "")}">
-    <label class="pl">${esc(p.fKw)}</label><input class="pi" id="f-kw" maxlength="150" value="${esc(a.keywords || "")}">
     <label class="pl">${esc(WHERE_Q[C.lang] || WHERE_Q.en)}</label><select class="pi" id="f-where"><option value="">—</option>${Object.entries(WHERE).map(([k, w]) => `<option value="${k}" ${k === a.where ? "selected" : ""}>${esc(w[C.lang] || w.en)}</option>`).join("")}</select>
     <div class="ph3" style="margin-top:16px">${esc(p.preview)}</div><div id="pPrev"></div>
     <div class="perr" id="pErr"></div>
@@ -149,7 +148,7 @@ async function loadMine() {
 function readForm() {
   const v = id => ($(id) ? $(id).value.trim() : "");
   return { name: v("f-name"), what: v("f-what"), phone: v("f-phone").replace(/\D/g, "").slice(-10), area: v("f-area"),
-    priceText: v("f-price"), headline: v("f-head"), keywords: v("f-kw"), icon: autoIcon(v("f-what"), v("f-head"), v("f-name"), v("f-kw")), where: $("f-where") ? $("f-where").value : "" };
+    priceText: v("f-price"), headline: v("f-head"), keywords: editing ? (editing.keywords || "") : "", icon: autoIcon(v("f-what"), v("f-head"), v("f-name")), where: $("f-where") ? $("f-where").value : "" };
 }
 
 async function submit() {
@@ -162,7 +161,7 @@ async function submit() {
   if (!d.priceText) miss.push(p.fPrice.split(" *")[0]);
   if (!d.headline) miss.push(p.fHead.split(" *")[0]);
   if (miss.length) { err.textContent = p.missing + miss.join(", "); return; }
-  if (hasBlockedWord([d.name, d.what, d.headline, d.priceText, d.keywords].join(" "))) { err.textContent = p.badWord; return; }
+  if (hasBlockedWord([d.name, d.what, d.headline, d.priceText].join(" "))) { err.textContent = p.badWord; return; }
   const { fs, db } = C;
   const btn = $("pSubmit"); btn.disabled = true;
   const content = { ...d, lat: loc.lat, lng: loc.lng, lang: C.lang };
