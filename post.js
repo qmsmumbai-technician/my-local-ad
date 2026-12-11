@@ -1,0 +1,222 @@
+// My Local AD - "Post your ad" screen (sellers post themselves)
+import { PT, T, ICONS, esc, cardHtml, hasBlockedWord, toMillis } from "./shared.js";
+
+let C = null;          // context from index.html: { app, db, fs, lang, toast, isDemo, onClose }
+let A = null;          // firebase-auth module
+let auth = null, user = null, sellerInfo = null, myAds = [];
+let mode = "choose";   // choose | list | form | guest
+let editing = null;    // ad being edited (signed-in sellers)
+let loc = null;        // {lat,lng}
+const $ = id => document.getElementById(id);
+const P = () => PT[C.lang] || PT.en;
+const DAY = 864e5;
+
+const box = () => $("post");
+
+export async function openPost(ctx) {
+  C = ctx;
+  box().style.display = "flex";
+  if (C.isDemo || !C.db) { shell(`<div class="pmsg">${esc(P().demo)}</div>`); return; }
+  if (!A) {
+    A = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    auth = A.getAuth(C.app);
+    A.getRedirectResult(auth).catch(() => {});
+    A.onAuthStateChanged(auth, async u => {
+      user = u && !u.isAnonymous ? u : null;
+      if (box().style.display === "none") return;
+      if (user) { await loadMine(); mode = "list"; }
+      else if (mode !== "guest") mode = "choose";
+      draw();
+    });
+  } else {
+    if (user) { await loadMine(); mode = "list"; } else mode = "choose";
+    draw();
+  }
+}
+export function closePost() { box().style.display = "none"; editing = null; loc = null; }
+
+function shell(inner) {
+  const p = P();
+  box().innerHTML = `<div class="dtop"><div class="row"><button class="ibtn" id="pBack" aria-label="${esc(p.back)}"><i class="ti ti-arrow-left"></i></button>
+    <div style="font-size:18px;font-weight:700">${esc(p.title)}</div></div></div>
+    <div class="dbody">${inner}<div class="hint2">${esc(p.contact)}</div></div>`;
+  $("pBack").onclick = () => {
+    if (mode === "form" && user) { mode = "list"; editing = null; draw(); }
+    else if (mode === "guest") { mode = "choose"; draw(); }
+    else { closePost(); C.onClose && C.onClose(); }
+  };
+}
+
+function draw() {
+  const p = P();
+  if (mode === "choose") {
+    shell(`<div class="ph3">${esc(p.chooseHow)}</div>
+      <button class="choice" id="cGoogle"><i class="ti ti-brand-google" aria-hidden="true"></i><span><b>${esc(p.google)}</b><small>${esc(p.googleNote)}</small></span></button>
+      <button class="choice" id="cGuest"><i class="ti ti-user" aria-hidden="true"></i><span><b>${esc(p.guest)}</b><small>${esc(p.guestNote)}</small></span></button>
+      <div class="perr" id="pErr"></div>`);
+    $("cGoogle").onclick = signIn;
+    $("cGuest").onclick = () => { mode = "guest"; editing = null; loc = null; draw(); };
+    return;
+  }
+  if (mode === "list") {
+    if (sellerInfo && sellerInfo.blocked) { shell(`<div class="pmsg">${esc(p.blocked)}</div>${signedLine()}`); bindSignOut(); return; }
+    const now = Date.now();
+    const items = myAds.map(a => {
+      const exp = toMillis(a.expiresAt), expired = exp && exp < now;
+      const st = expired ? "expired" : a.status;
+      const endTxt = exp ? p.expires(new Date(exp).toLocaleDateString("en-IN")) : "";
+      return `<div class="mine"><div class="row" style="margin-bottom:6px"><span class="pill2 s2-${esc(st)}">${esc(p.st[st] || st)}</span><span class="hint2" style="margin:0 0 0 auto">${esc(endTxt)}</span></div>
+        ${cardHtml(a, null, T[C.lang])}
+        <div class="macts"><button class="sb" data-m="edit" data-id="${esc(a.id)}">${esc(p.edit)}</button>
+        ${st === "live" ? `<button class="sb" data-m="pause" data-id="${esc(a.id)}">${esc(p.pause)}</button>` : ""}
+        ${st === "paused" && trusted() ? `<button class="sb" data-m="resume" data-id="${esc(a.id)}">${esc(p.resume)}</button>` : ""}
+        ${exp && exp - now < 7 * DAY ? `<button class="sb" data-m="renew" data-id="${esc(a.id)}">${esc(p.renew)}</button>` : ""}
+        <button class="sb" data-m="del" data-id="${esc(a.id)}">${esc(p.del)}</button></div></div>`;
+    }).join("");
+    shell(`${signedLine()}<div class="row" style="margin:14px 0 8px"><div class="ph3" style="margin:0">${esc(p.myAds)} (${myAds.length}/3)</div>
+      <button class="b bc" id="pNew" style="margin-left:auto"><i class="ti ti-plus" aria-hidden="true"></i> ${esc(p.newAd)}</button></div>
+      <div class="perr" id="pErr"></div>${items}`);
+    bindSignOut();
+    $("pNew").onclick = () => { if (myAds.length >= 3) { $("pErr").textContent = p.limit; return; } editing = null; loc = null; mode = "form"; draw(); };
+    box().querySelectorAll("[data-m]").forEach(b => b.onclick = () => mineAction(b));
+    return;
+  }
+  // form (signed-in) or guest form
+  const a = editing || {};
+  if (editing && !loc && typeof a.lat === "number") loc = { lat: a.lat, lng: a.lng };
+  const icons = ICONS.map(([k, v]) => `<option value="${k}" ${k === (a.icon || "ti-building-store") ? "selected" : ""}>${esc(v)}</option>`).join("");
+  shell(`${user ? signedLine() : `<div class="hint2" style="margin-top:0">${esc(p.guestNote)}</div>`}
+    <label class="pl">${esc(p.fName)}</label><input class="pi" id="f-name" maxlength="60" value="${esc(a.name || "")}">
+    <label class="pl">${esc(p.fWhat)}</label><input class="pi" id="f-what" maxlength="60" value="${esc(a.what || "")}">
+    <label class="pl">${esc(p.fPhone)}</label><input class="pi" id="f-phone" inputmode="numeric" maxlength="10" value="${esc(a.phone || "")}">
+    <label class="pl">${esc(p.fArea)}</label><input class="pi" id="f-area" maxlength="40" value="${esc(a.area || "")}">
+    <label class="pl">${esc(p.fLoc)}</label><button class="b bw" id="f-loc" type="button" style="width:100%;padding:10px 0"><i class="ti ti-current-location" aria-hidden="true"></i> ${esc(p.useLoc)}</button>
+    <div class="hint2" id="locHint" style="margin-top:4px">${loc ? esc(p.locSet) + ` ✓` : ""}</div>
+    <label class="pl">${esc(p.fPrice)}</label><input class="pi" id="f-price" maxlength="50" value="${esc(a.priceText || "")}">
+    <label class="pl">${esc(p.fHead)}</label><input class="pi" id="f-head" maxlength="120" value="${esc(a.headline || "")}">
+    <label class="pl">${esc(p.fKw)}</label><input class="pi" id="f-kw" maxlength="150" value="${esc(a.keywords || "")}">
+    <label class="pl">${esc(p.fIcon)}</label><select class="pi" id="f-icon">${icons}</select>
+    <div class="ph3" style="margin-top:16px">${esc(p.preview)}</div><div id="pPrev"></div>
+    <div class="perr" id="pErr"></div>
+    <button class="b bc" id="pSubmit" style="width:100%;padding:13px 0;font-size:16px;margin-top:8px">${esc(editing ? p.save : p.submit)}</button>`);
+  if (user) bindSignOut();
+  const prev = () => {
+    const d = readForm();
+    $("pPrev").innerHTML = cardHtml({ ...d, id: "pv", name: d.name || "…", headline: d.headline || "…", priceText: d.priceText || "…", area: d.area || "…" }, null, T[C.lang]);
+  };
+  box().querySelectorAll(".pi").forEach(el => el.addEventListener("input", prev));
+  $("f-icon").addEventListener("change", prev);
+  $("f-loc").onclick = () => {
+    $("locHint").textContent = "…";
+    if (!navigator.geolocation) { $("locHint").textContent = p.locFail; return; }
+    navigator.geolocation.getCurrentPosition(pos => { loc = { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) }; $("locHint").textContent = p.locSet + " ✓"; },
+      () => { $("locHint").textContent = p.locFail; }, { enableHighAccuracy: true, timeout: 15000 });
+  };
+  $("pSubmit").onclick = submit;
+  prev();
+}
+
+function signedLine() {
+  const p = P();
+  return `<div class="row hint2" style="margin-top:0"><span>${esc(p.signedAs)} ${esc(user ? user.email : "")}</span><button class="sb" id="pOut" style="margin-left:auto">${esc(p.signOut)}</button></div>`;
+}
+function bindSignOut() { const b = $("pOut"); if (b) b.onclick = async () => { await A.signOut(auth); user = null; mode = "choose"; draw(); }; }
+const trusted = () => !!(sellerInfo && sellerInfo.trusted && !sellerInfo.blocked);
+
+async function signIn() {
+  const prov = new A.GoogleAuthProvider();
+  prov.setCustomParameters({ prompt: "select_account" });
+  try { await A.signInWithPopup(auth, prov); }
+  catch (e) {
+    if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/cancelled-popup-request"].includes(e.code)) {
+      try { await A.signInWithRedirect(auth, prov); return; } catch {}
+    }
+    if (e.code !== "auth/popup-closed-by-user") { const el = $("pErr"); if (el) el.textContent = P().signInFail; }
+  }
+}
+
+async function loadMine() {
+  const { fs, db } = C;
+  try {
+    const s = await fs.getDoc(fs.doc(db, "sellers", user.uid));
+    sellerInfo = s.exists() ? s.data() : null;
+  } catch { sellerInfo = null; }
+  try {
+    const snap = await fs.getDocs(fs.query(fs.collection(db, "ads"), fs.where("ownerUid", "==", user.uid)));
+    myAds = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => x.id.localeCompare(y.id));
+  } catch (e) { console.warn(e); myAds = []; }
+}
+
+function readForm() {
+  const v = id => ($(id) ? $(id).value.trim() : "");
+  return { name: v("f-name"), what: v("f-what"), phone: v("f-phone").replace(/\D/g, "").slice(-10), area: v("f-area"),
+    priceText: v("f-price"), headline: v("f-head"), keywords: v("f-kw"), icon: $("f-icon") ? $("f-icon").value : "ti-building-store" };
+}
+
+async function submit() {
+  const p = P(), d = readForm(), err = $("pErr");
+  const miss = [];
+  if (!d.name) miss.push(p.fName.replace(" *", ""));
+  if (!/^\d{10}$/.test(d.phone)) miss.push(p.fPhone.replace(" *", ""));
+  if (!d.area) miss.push(p.fArea.replace(" *", ""));
+  if (!loc) miss.push(p.fLoc.replace(" *", ""));
+  if (!d.priceText) miss.push(p.fPrice.split(" *")[0]);
+  if (!d.headline) miss.push(p.fHead.split(" *")[0]);
+  if (miss.length) { err.textContent = p.missing + miss.join(", "); return; }
+  if (hasBlockedWord([d.name, d.what, d.headline, d.priceText, d.keywords].join(" "))) { err.textContent = p.badWord; return; }
+  const { fs, db } = C;
+  const btn = $("pSubmit"); btn.disabled = true;
+  const content = { ...d, lat: loc.lat, lng: loc.lng, lang: C.lang };
+  try {
+    if (!user) {
+      // guest: always waits for admin approval
+      const key = "mla_guest_" + new Date().toISOString().slice(0, 10);
+      const n = +(localStorage.getItem(key) || 0);
+      if (n >= 3) { err.textContent = p.guestLimit; btn.disabled = false; return; }
+      await fs.addDoc(fs.collection(db, "ads"), { ...content, status: "pending", guest: true, plan: "Free", repeats: 1, verified: false, reportCount: 0,
+        createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp(), expiresAt: fs.Timestamp.fromMillis(Date.now() + 30 * DAY) });
+      try { localStorage.setItem(key, String(n + 1)); } catch {}
+      thanks(p.sentPending); return;
+    }
+    if (editing) {
+      const keepLive = editing.status === "live" && trusted();
+      const status = editing.status === "paused" ? "paused" : keepLive ? "live" : "pending";
+      await fs.updateDoc(fs.doc(db, "ads", editing.id), { ...content, status, updatedAt: fs.serverTimestamp() });
+      C.toast(status === "live" ? p.saved : p.sentPending);
+    } else {
+      const used = new Set(myAds.map(a => a.id));
+      const slot = [1, 2, 3].map(i => `${user.uid}_${i}`).find(id => !used.has(id));
+      if (!slot) { err.textContent = p.limit; btn.disabled = false; return; }
+      const status = trusted() ? "live" : "pending";
+      await fs.setDoc(fs.doc(db, "ads", slot), { ...content, status, ownerUid: user.uid, ownerEmail: user.email || "", plan: "Free", repeats: 1, verified: false, reportCount: 0,
+        createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp(), expiresAt: fs.Timestamp.fromMillis(Date.now() + 30 * DAY) });
+      C.toast(status === "live" ? p.sentLive : p.sentPending);
+    }
+    editing = null; loc = null; await loadMine(); mode = "list"; draw();
+  } catch (e) { console.error(e); err.textContent = p.err; btn.disabled = false; }
+}
+
+function thanks(msg) {
+  shell(`<div class="pmsg"><i class="ti ti-circle-check" style="font-size:44px;color:#3B6D11" aria-hidden="true"></i><div style="margin-top:8px">${esc(msg)}</div></div>
+    <button class="b bw" id="pAgain" style="width:100%;padding:11px 0;margin-top:12px">${esc(P().newAd)}</button>`);
+  $("pAgain").onclick = () => { loc = null; mode = "guest"; draw(); };
+}
+
+async function mineAction(b) {
+  const p = P(), id = b.dataset.id, a = myAds.find(x => x.id === id), { fs, db } = C;
+  if (!a) return;
+  try {
+    if (b.dataset.m === "edit") { editing = a; loc = null; mode = "form"; draw(); return; }
+    if (b.dataset.m === "pause") await fs.updateDoc(fs.doc(db, "ads", id), { status: "paused", updatedAt: fs.serverTimestamp() });
+    if (b.dataset.m === "resume") await fs.updateDoc(fs.doc(db, "ads", id), { status: "live", updatedAt: fs.serverTimestamp() });
+    if (b.dataset.m === "renew") {
+      const st = a.status === "live" && !trusted() ? "pending" : a.status;
+      await fs.updateDoc(fs.doc(db, "ads", id), { expiresAt: fs.Timestamp.fromMillis(Date.now() + 30 * DAY), status: st === "rejected" ? "pending" : st, updatedAt: fs.serverTimestamp() });
+    }
+    if (b.dataset.m === "del") {
+      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = p.delSure; setTimeout(() => { b.dataset.sure = ""; b.textContent = p.del; }, 4000); return; }
+      await fs.deleteDoc(fs.doc(db, "ads", id));
+    }
+    await loadMine(); draw();
+  } catch (e) { console.error(e); const el = $("pErr"); if (el) el.textContent = p.err; }
+}

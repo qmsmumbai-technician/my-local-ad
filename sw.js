@@ -1,6 +1,6 @@
 // My Local AD service worker: network first, so new uploads show at once; cache only as offline fallback
-const CACHE = "mla-v1";
-const SHELL = ["./", "index.html", "shared.js", "firebase-config.js", "manifest.json", "icon-192.png", "icon-512.png"];
+const CACHE = "mla-v5";
+const SHELL = ["./", "index.html", "shared.js", "post.js", "firebase-config.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

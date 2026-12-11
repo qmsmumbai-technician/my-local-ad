@@ -257,3 +257,95 @@ export function drawCardImage(ad) {
   x.fillStyle = "#C2410C"; x.font = `bold 38px ${F}`; x.textAlign = "right"; x.fillText("My Local AD", W - pad, fy + 68); x.textAlign = "left";
   return c;
 }
+
+// ---------- "Post your ad" screen labels ----------
+export const PT = {
+  en: {
+    btn: "Post your ad", title: "Post your ad", back: "Back",
+    chooseHow: "How do you want to post?",
+    google: "Sign in with Google", googleNote: "You can edit your own ads later. After your first ad is approved, new ads go live at once.",
+    guest: "Post without account", guestNote: "We check every ad and make it live. To change it later, call or WhatsApp us.",
+    myAds: "My ads", newAd: "New ad", signedAs: "Signed in as", signOut: "Sign out",
+    fName: "Shop name or your name *", fWhat: "What you do (short)", fPhone: "Your mobile number *", fArea: "Area name *",
+    fLoc: "Shop location *", useLoc: "Use my location", locSet: "Location set", locFail: "Couldn't get location. Allow location and try again.",
+    fPrice: "Price * (e.g. ₹349 each, Starting ₹500, Call for price)", fHead: "Headline * (one line about your offer)",
+    fKw: "Search words (optional, e.g. tiffin, dabba)", fIcon: "Icon", preview: "Preview", submit: "Post ad", save: "Save changes",
+    missing: "Please fill in: ", badWord: "This ad has words we don't allow. Please change it.",
+    sentPending: "Thanks! We'll check your ad and make it live soon.", sentLive: "Your ad is live now.",
+    saved: "Saved", limit: "You can have up to 3 ads. Delete one to post a new ad.",
+    edit: "Edit", pause: "Pause", resume: "Make live", renew: "Renew 30 days", del: "Delete", delSure: "Tap again to delete",
+    st: { pending: "Waiting for approval", live: "Live", paused: "Paused", rejected: "Not approved", expired: "Expired" },
+    expires: d => `Ends on ${d}`, blocked: "Your account can't post ads. Please contact us.",
+    contact: "Help or complaints: 9860046593 (call / WhatsApp) · abodedigitaltech@gmail.com",
+    demo: "Posting is off in demo mode.", signInFail: "Sign-in didn't work. Please try again.", err: "Couldn't save. Check internet and try again.",
+    guestLimit: "You've sent 3 ads today. Please try again tomorrow or contact us."
+  },
+  hi: {
+    btn: "विज्ञापन डालें", title: "अपना विज्ञापन डालें", back: "वापस",
+    chooseHow: "आप कैसे विज्ञापन डालना चाहते हैं?",
+    google: "Google से साइन इन करें", googleNote: "आप बाद में अपना विज्ञापन खुद बदल सकेंगे। पहला विज्ञापन मंज़ूर होने के बाद नए विज्ञापन तुरंत चालू होंगे।",
+    guest: "बिना अकाउंट के डालें", guestNote: "हम हर विज्ञापन जांचकर चालू करेंगे। बाद में बदलने के लिए हमें कॉल या WhatsApp करें।",
+    myAds: "मेरे विज्ञापन", newAd: "नया विज्ञापन", signedAs: "साइन इन:", signOut: "साइन आउट",
+    fName: "दुकान का नाम या आपका नाम *", fWhat: "आप क्या करते हैं (छोटा)", fPhone: "आपका मोबाइल नंबर *", fArea: "इलाके का नाम *",
+    fLoc: "दुकान की लोकेशन *", useLoc: "मेरी लोकेशन लें", locSet: "लोकेशन सेट हो गई", locFail: "लोकेशन नहीं मिली। लोकेशन की अनुमति दें और फिर कोशिश करें।",
+    fPrice: "कीमत * (जैसे ₹349 प्रति पीस, शुरुआती ₹500, कीमत के लिए कॉल करें)", fHead: "हेडलाइन * (आपके ऑफ़र के बारे में एक लाइन)",
+    fKw: "खोज शब्द (वैकल्पिक, जैसे टिफ़िन, डब्बा)", fIcon: "आइकन", preview: "झलक", submit: "विज्ञापन डालें", save: "बदलाव सेव करें",
+    missing: "कृपया भरें: ", badWord: "इस विज्ञापन में ऐसे शब्द हैं जिनकी अनुमति नहीं है। कृपया बदलें।",
+    sentPending: "धन्यवाद! हम आपका विज्ञापन जांचकर जल्द चालू करेंगे।", sentLive: "आपका विज्ञापन अब चालू है।",
+    saved: "सेव हो गया", limit: "आप ज़्यादा से ज़्यादा 3 विज्ञापन रख सकते हैं। नया डालने के लिए एक हटाएं।",
+    edit: "बदलें", pause: "रोकें", resume: "चालू करें", renew: "30 दिन बढ़ाएं", del: "हटाएं", delSure: "हटाने के लिए फिर दबाएं",
+    st: { pending: "मंज़ूरी बाकी", live: "चालू", paused: "रुका हुआ", rejected: "मंज़ूर नहीं", expired: "समय खत्म" },
+    expires: d => `${d} को खत्म`, blocked: "आपका अकाउंट विज्ञापन नहीं डाल सकता। कृपया हमसे संपर्क करें।",
+    contact: "मदद या शिकायत: 9860046593 (कॉल / WhatsApp) · abodedigitaltech@gmail.com",
+    demo: "डेमो में विज्ञापन डालना बंद है।", signInFail: "साइन इन नहीं हुआ। फिर कोशिश करें।", err: "सेव नहीं हुआ। इंटरनेट देखें और फिर कोशिश करें।",
+    guestLimit: "आज आप 3 विज्ञापन भेज चुके हैं। कल फिर कोशिश करें या हमसे संपर्क करें।"
+  },
+  mr: {
+    btn: "जाहिरात टाका", title: "तुमची जाहिरात टाका", back: "मागे",
+    chooseHow: "तुम्हाला जाहिरात कशी टाकायची आहे?",
+    google: "Google ने साइन इन करा", googleNote: "नंतर तुमची जाहिरात तुम्ही स्वतः बदलू शकाल. पहिली जाहिरात मंजूर झाल्यावर नवीन जाहिराती लगेच सुरू होतील.",
+    guest: "अकाउंटशिवाय टाका", guestNote: "आम्ही प्रत्येक जाहिरात तपासून सुरू करू. नंतर बदल करण्यासाठी आम्हाला कॉल किंवा WhatsApp करा.",
+    myAds: "माझ्या जाहिराती", newAd: "नवीन जाहिरात", signedAs: "साइन इन:", signOut: "साइन आउट",
+    fName: "दुकानाचे नाव किंवा तुमचे नाव *", fWhat: "तुम्ही काय करता (थोडक्यात)", fPhone: "तुमचा मोबाइल नंबर *", fArea: "परिसराचे नाव *",
+    fLoc: "दुकानाचे लोकेशन *", useLoc: "माझे लोकेशन घ्या", locSet: "लोकेशन सेट झाले", locFail: "लोकेशन मिळाले नाही. परवानगी द्या आणि पुन्हा प्रयत्न करा.",
+    fPrice: "किंमत * (उदा. ₹349 प्रति नग, सुरुवात ₹500, किमतीसाठी कॉल करा)", fHead: "हेडलाइन * (तुमच्या ऑफरबद्दल एक ओळ)",
+    fKw: "शोध शब्द (ऐच्छिक, उदा. डबा, टिफिन)", fIcon: "आयकॉन", preview: "पूर्वावलोकन", submit: "जाहिरात टाका", save: "बदल सेव्ह करा",
+    missing: "कृपया भरा: ", badWord: "या जाहिरातीत परवानगी नसलेले शब्द आहेत. कृपया बदला.",
+    sentPending: "धन्यवाद! आम्ही तुमची जाहिरात तपासून लवकरच सुरू करू.", sentLive: "तुमची जाहिरात आता सुरू आहे.",
+    saved: "सेव्ह झाले", limit: "तुम्ही जास्तीत जास्त 3 जाहिराती ठेवू शकता. नवीन टाकण्यासाठी एक काढा.",
+    edit: "बदला", pause: "थांबवा", resume: "सुरू करा", renew: "30 दिवस वाढवा", del: "काढा", delSure: "काढण्यासाठी पुन्हा दाबा",
+    st: { pending: "मंजुरी बाकी", live: "सुरू", paused: "थांबवले", rejected: "मंजूर नाही", expired: "मुदत संपली" },
+    expires: d => `${d} ला संपेल`, blocked: "तुमच्या अकाउंटवरून जाहिरात टाकता येत नाही. कृपया आमच्याशी संपर्क करा.",
+    contact: "मदत किंवा तक्रार: 9860046593 (कॉल / WhatsApp) · abodedigitaltech@gmail.com",
+    demo: "डेमोमध्ये जाहिरात टाकणे बंद आहे.", signInFail: "साइन इन झाले नाही. पुन्हा प्रयत्न करा.", err: "सेव्ह झाले नाही. इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.",
+    guestLimit: "आज तुम्ही 3 जाहिराती पाठवल्या आहेत. उद्या पुन्हा प्रयत्न करा किंवा आमच्याशी संपर्क करा."
+  },
+  gu: {
+    btn: "જાહેરાત મૂકો", title: "તમારી જાહેરાત મૂકો", back: "પાછા",
+    chooseHow: "તમે જાહેરાત કેવી રીતે મૂકવા માંગો છો?",
+    google: "Google થી સાઇન ઇન કરો", googleNote: "પછીથી તમે તમારી જાહેરાત જાતે બદલી શકશો. પહેલી જાહેરાત મંજૂર થયા પછી નવી જાહેરાતો તરત ચાલુ થશે.",
+    guest: "એકાઉન્ટ વગર મૂકો", guestNote: "અમે દરેક જાહેરાત તપાસીને ચાલુ કરીશું. પછી બદલવા માટે અમને કૉલ કે WhatsApp કરો.",
+    myAds: "મારી જાહેરાતો", newAd: "નવી જાહેરાત", signedAs: "સાઇન ઇન:", signOut: "સાઇન આઉટ",
+    fName: "દુકાનનું નામ અથવા તમારું નામ *", fWhat: "તમે શું કરો છો (ટૂંકમાં)", fPhone: "તમારો મોબાઇલ નંબર *", fArea: "વિસ્તારનું નામ *",
+    fLoc: "દુકાનનું લોકેશન *", useLoc: "મારું લોકેશન લો", locSet: "લોકેશન સેટ થયું", locFail: "લોકેશન મળ્યું નહીં. મંજૂરી આપો અને ફરી પ્રયત્ન કરો.",
+    fPrice: "કિંમત * (દા.ત. ₹349 દરેક, શરૂઆત ₹500, કિંમત માટે કૉલ કરો)", fHead: "હેડલાઇન * (તમારી ઓફર વિશે એક લાઇન)",
+    fKw: "શોધ શબ્દો (વૈકલ્પિક, દા.ત. ટિફિન)", fIcon: "આઇકન", preview: "પૂર્વાવલોકન", submit: "જાહેરાત મૂકો", save: "ફેરફાર સેવ કરો",
+    missing: "કૃપા કરી ભરો: ", badWord: "આ જાહેરાતમાં મંજૂર ન હોય તેવા શબ્દો છે. કૃપા કરી બદલો.",
+    sentPending: "આભાર! અમે તમારી જાહેરાત તપાસીને જલ્દી ચાલુ કરીશું.", sentLive: "તમારી જાહેરાત હવે ચાલુ છે.",
+    saved: "સેવ થયું", limit: "તમે વધુમાં વધુ 3 જાહેરાતો રાખી શકો. નવી મૂકવા માટે એક કાઢો.",
+    edit: "બદલો", pause: "રોકો", resume: "ચાલુ કરો", renew: "30 દિવસ વધારો", del: "કાઢો", delSure: "કાઢવા માટે ફરી દબાવો",
+    st: { pending: "મંજૂરી બાકી", live: "ચાલુ", paused: "રોકેલી", rejected: "મંજૂર નથી", expired: "સમય પૂરો" },
+    expires: d => `${d} એ પૂરી`, blocked: "તમારા એકાઉન્ટથી જાહેરાત મૂકી શકાતી નથી. કૃપા કરી અમારો સંપર્ક કરો.",
+    contact: "મદદ અથવા ફરિયાદ: 9860046593 (કૉલ / WhatsApp) · abodedigitaltech@gmail.com",
+    demo: "ડેમોમાં જાહેરાત મૂકવાનું બંધ છે.", signInFail: "સાઇન ઇન થયું નહીં. ફરી પ્રયત્ન કરો.", err: "સેવ થયું નહીં. ઇન્ટરનેટ તપાસો અને ફરી પ્રયત્ન કરો.",
+    guestLimit: "આજે તમે 3 જાહેરાતો મોકલી છે. કાલે ફરી પ્રયત્ન કરો અથવા અમારો સંપર્ક કરો."
+  }
+};
+
+// Words that block an ad from being posted (checked in the app; admin still reviews)
+export const BLOCKED_WORDS = ["satta", "matka", "betting", "casino", "gambling", "lottery", "escort", "call girl", "sex", "adult", "porn", "drugs", "ganja", "charas", "weapon", "pistol", "instant loan", "loan app",
+  "सट्टा", "मटका", "जुआ", "लॉटरी", "गांजा", "चरस", "सेक्स", "ड्रग्स", "જુગાર", "સટ્ટો"];
+export function hasBlockedWord(text) {
+  const t = String(text || "").toLowerCase();
+  return BLOCKED_WORDS.some(w => t.includes(w));
+}
