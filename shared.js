@@ -70,10 +70,10 @@ export const T = {
 };
 
 // Language code + "km" word + bulletin labels for each language
-Object.assign(T.en, { code: "en", km: "km", tabAds: "Ads", tabBul: "Bulletin", notices: n => `${n} notices`, searchBul: "Search notices", noBul: "No notices near you right now.", posted: d => d < 1 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago` });
-Object.assign(T.hi, { code: "hi", km: "किमी", tabAds: "विज्ञापन", tabBul: "सूचना", notices: n => `${n} सूचनाएं`, searchBul: "सूचना खोजें", noBul: "अभी आपके पास कोई सूचना नहीं है।", posted: d => d < 1 ? "आज" : d === 1 ? "कल" : `${d} दिन पहले` });
-Object.assign(T.mr, { code: "mr", km: "किमी", tabAds: "जाहिराती", tabBul: "सूचना", notices: n => `${n} सूचना`, searchBul: "सूचना शोधा", noBul: "सध्या तुमच्या जवळ कोणतीही सूचना नाही.", posted: d => d < 1 ? "आज" : d === 1 ? "काल" : `${d} दिवसांपूर्वी` });
-Object.assign(T.gu, { code: "gu", km: "કિમી", tabAds: "જાહેરાતો", tabBul: "સૂચના", notices: n => `${n} સૂચનાઓ`, searchBul: "સૂચના શોધો", noBul: "હાલમાં તમારી નજીક કોઈ સૂચના નથી.", posted: d => d < 1 ? "આજે" : d === 1 ? "ગઈકાલે" : `${d} દિવસ પહેલાં` });
+Object.assign(T.en, { badgeUpd: "NEW PRICE", badgeNew: "NEW", badgeCut: "PRICE CUT", newToday: n => `New today (${n})`, noNewToday: "No new ads or price cuts today.", code: "en", km: "km", tabAds: "Ads", tabBul: "Bulletin", notices: n => `${n} notices`, searchBul: "Search notices", noBul: "No notices near you right now.", posted: d => d < 1 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago` });
+Object.assign(T.hi, { badgeUpd: "नई कीमत", badgeNew: "नया", badgeCut: "कीमत घटी", newToday: n => `आज के नए (${n})`, noNewToday: "आज कोई नया विज्ञापन या घटी कीमत नहीं।", code: "hi", km: "किमी", tabAds: "विज्ञापन", tabBul: "सूचना", notices: n => `${n} सूचनाएं`, searchBul: "सूचना खोजें", noBul: "अभी आपके पास कोई सूचना नहीं है।", posted: d => d < 1 ? "आज" : d === 1 ? "कल" : `${d} दिन पहले` });
+Object.assign(T.mr, { badgeUpd: "नवीन किंमत", badgeNew: "नवीन", badgeCut: "किंमत कमी", newToday: n => `आजच्या नवीन (${n})`, noNewToday: "आज नवीन जाहिरात किंवा कमी केलेली किंमत नाही.", code: "mr", km: "किमी", tabAds: "जाहिराती", tabBul: "सूचना", notices: n => `${n} सूचना`, searchBul: "सूचना शोधा", noBul: "सध्या तुमच्या जवळ कोणतीही सूचना नाही.", posted: d => d < 1 ? "आज" : d === 1 ? "काल" : `${d} दिवसांपूर्वी` });
+Object.assign(T.gu, { badgeUpd: "નવો ભાવ", badgeNew: "નવું", badgeCut: "ભાવ ઘટ્યો", newToday: n => `આજની નવી (${n})`, noNewToday: "આજે કોઈ નવી જાહેરાત કે ઘટેલો ભાવ નથી.", code: "gu", km: "કિમી", tabAds: "જાહેરાતો", tabBul: "સૂચના", notices: n => `${n} સૂચનાઓ`, searchBul: "સૂચના શોધો", noBul: "હાલમાં તમારી નજીક કોઈ સૂચના નથી.", posted: d => d < 1 ? "આજે" : d === 1 ? "ગઈકાલે" : `${d} દિવસ પહેલાં` });
 
 // A bulletin notice's text in a given language
 export function localizeBul(b, lang) {
@@ -181,6 +181,25 @@ export const HEADLINE_IDEAS = {
   gu: (w, a) => [`${a}માં ભરોસાપાત્ર ${w}`, `તમારી નજીક ${w}, આજે જ કૉલ કરો`, `યોગ્ય ભાવે ${w}`]
 };
 
+// First number in a price text: "₹2,400 / month" -> 2400 (null if none)
+export function priceNumber(text) {
+  const t = String(text || "").replace(/,/g, "");
+  const r = t.match(/(?:₹|rs\.?|inr|रु\.?|रुपये|રૂ\.?)\s*(\d+(?:\.\d+)?)/i);   // number after ₹ / Rs first
+  if (r) return parseFloat(r[1]);
+  const m = t.match(/\d+(?:\.\d+)?/);
+  return m ? parseFloat(m[0]) : null;
+}
+// True when the new price is a real reduction of the old one
+export function isPriceCut(oldText, newText) {
+  const a = priceNumber(oldText), b = priceNumber(newText);
+  return a != null && b != null && b < a;
+}
+const indiaDay = ms => new Date(ms + 5.5 * 36e5).toISOString().slice(0, 10);
+export function isToday(t) { const ms = toMillis(t); return !!ms && indiaDay(ms) === indiaDay(Date.now()); }
+export function within(t, hours) { const ms = toMillis(t); return !!ms && Date.now() - ms < hours * 36e5; }
+// Posted today, or price cut today
+export function isNewToday(ad) { return isToday(ad.createdAt) || isToday(ad.dropAt); }
+
 export function km(lat1, lng1, lat2, lng2) {
   const R = 6371, r = x => x * Math.PI / 180;
   const dLat = r(lat2 - lat1), dLng = r(lng2 - lng1);
@@ -209,13 +228,17 @@ export function cardHtml(ad0, distKm, t) {
   <div class="hd"><div class="ic"><i class="ti ${esc(ad.icon === "ti-baby-carriage" ? "ti-baby-bottle" : (ad.icon || "ti-building-store"))}" aria-hidden="true"></i></div>
     <div class="hdt"><div class="nm">${esc(ad.name)}</div>${ad.what ? `<div class="wt">${esc(ad.what)}</div>` : ""}${WHERE[ad.where] ? `<div class="wt wh"><i class="ti ${WHERE[ad.where].icon}" aria-hidden="true"></i> ${esc(whereLabel(ad.where, t.code || "en"))}</div>` : ""}</div>
     <span class="tag">${tag}</span></div>
-  <div class="bd"><div class="bl"><div class="hl">${esc(ad.headline)}</div><div class="pr">${esc(ad.priceText)}</div></div>
+  <div class="bd"><div class="bl">${within(ad0.dropAt, 24) ? (isPriceCut(ad0.prevPrice, ad0.priceText) ? `<span class="bdg cut">${esc(t.badgeCut || "PRICE CUT")}</span>` : `<span class="bdg upd">${esc(t.badgeUpd || "NEW PRICE")}</span>`) : within(ad0.createdAt, 24) ? `<span class="bdg">${esc(t.badgeNew || "NEW")}</span>` : ""}<div class="hl">${esc(ad.headline)}</div>
+    ${ad0.prevPrice && within(ad0.dropAt, 7 * 24) && isPriceCut(ad0.prevPrice, ad0.priceText) ? `<div class="old">${esc(ad0.prevPrice)}</div>` : ""}<div class="pr">${esc(ad.priceText)}</div></div>
     <div class="bt"><button class="b bc" data-act="call"><i class="ti ti-phone" aria-hidden="true"></i> ${esc(t.call)}</button>
     <button class="b bw" data-act="wa"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> WhatsApp</button></div></div>
 </div>`;
 }
 
 export const CARD_CSS = `
+.bdg{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#3B6D11;color:#fff;margin-bottom:4px;letter-spacing:.3px}
+.bdg.cut{background:#A32D2D}.bdg.upd{background:#854F0B}
+.old{font-size:13px;color:#7A5A3A;text-decoration:line-through;margin-top:3px}
 .ad{background:#fff;border-radius:12px;overflow:hidden;border:1px solid #F3D9BF;margin:0 10px 10px;cursor:pointer}
 .hd{background:#F28C28;color:#3A1A00;padding:7px 12px;display:flex;align-items:center;gap:8px}
 .ic{width:30px;height:30px;border-radius:8px;background:#fff;color:#C2410C;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}

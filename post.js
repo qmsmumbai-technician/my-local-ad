@@ -179,7 +179,8 @@ async function submit() {
     if (editing) {
       const keepLive = editing.status === "live" && trusted();
       const status = editing.status === "paused" ? "paused" : keepLive ? "live" : "pending";
-      await fs.updateDoc(fs.doc(db, "ads", editing.id), { ...content, status, updatedAt: fs.serverTimestamp() });
+      const extra = (editing.priceText || "").trim() !== content.priceText.trim() ? { dropAt: fs.serverTimestamp(), prevPrice: editing.priceText || "" } : {}; // any price change counts as new
+      await fs.updateDoc(fs.doc(db, "ads", editing.id), { ...content, ...extra, status, updatedAt: fs.serverTimestamp() });
       C.toast(status === "live" ? p.saved : p.sentPending);
     } else {
       const used = new Set(myAds.map(a => a.id));

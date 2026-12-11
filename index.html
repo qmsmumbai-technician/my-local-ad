@@ -33,6 +33,8 @@ header{background:#F28C28;color:#3A1A00;padding:12px 14px;padding-top:calc(12px 
 #clr{position:absolute;right:6px;top:4px;border:0;background:transparent;font-size:20px;color:#9A3412;padding:6px;cursor:pointer;display:none}
 .status{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#7A5A3A;padding:8px 14px}
 .status .r{margin-left:auto}
+.chipnew{font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;border:1.5px solid #3B6D11;color:#3B6D11;background:#fff;cursor:pointer;white-space:nowrap}
+.chipnew.on{background:#3B6D11;color:#fff}
 #vp{flex:1;overflow:hidden;position:relative;touch-action:none}
 .tabs{display:flex;background:#F28C28;padding:0 10px}
 .tab{flex:1;font:inherit;font-size:15px;font-weight:600;padding:10px 0 9px;background:transparent;border:0;border-bottom:3px solid transparent;color:#5A2A00;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
@@ -92,7 +94,7 @@ header{background:#F28C28;color:#3A1A00;padding:12px 14px;padding-top:calc(12px 
   <div class="sw"><i class="ti ti-search s" aria-hidden="true"></i><input id="q" type="search" autocomplete="off"><button id="clr" aria-label="Clear"><i class="ti ti-x"></i></button></div>
 </header>
 <div class="tabs"><button class="tab on" id="tabA"><i class="ti ti-speakerphone" aria-hidden="true"></i><span id="tabAt"></span></button><button class="tab" id="tabB"><i class="ti ti-news" aria-hidden="true"></i><span id="tabBt"></span><span class="badge" id="bBadge" hidden></span></button></div>
-<div class="status"><i class="ti ti-player-play" id="stIc" aria-hidden="true"></i><span id="stTx"></span><span class="r" id="cnt"></span></div>
+<div class="status"><button class="chipnew" id="newBtn"></button><i class="ti ti-player-play" id="stIc" aria-hidden="true"></i><span id="stTx"></span><span class="r" id="cnt"></span></div>
 <div id="vp"><div id="track"></div></div>
 <div id="bl"></div>
 <div class="fabbar"><button class="fab" id="fab"><i class="ti ti-plus" aria-hidden="true"></i><span id="fabT"></span></button></div>
@@ -104,7 +106,7 @@ header{background:#F28C28;color:#3A1A00;padding:12px 14px;padding-top:calc(12px 
 
 <script type="module">
 import { firebaseConfig, isDemo } from "./firebase-config.js";
-import { WHERE, whereLabel, T, LANGS, esc, cardHtml, CARD_CSS, km, fmtKm, repeatsFor, toMillis, localize, searchText, localizeBul, bulSearchText, PT } from "./shared.js";
+import { WHERE, whereLabel, T, LANGS, esc, cardHtml, CARD_CSS, km, fmtKm, repeatsFor, toMillis, localize, searchText, localizeBul, bulSearchText, PT, isNewToday } from "./shared.js";
 
 const st = document.createElement("style"); st.textContent = CARD_CSS; document.head.appendChild(st);
 const $ = id => document.getElementById(id);
@@ -136,7 +138,9 @@ const DEMO = [
   { name: "Fix-It Hub", what: "Mobile and laptop repair", headline: "Screen, battery and charging issues", priceText: "₹199 checkup", area: "Station Rd", lat: 19.4175, lng: 72.8180, icon: "ti-device-mobile", keywords: "phone mobile laptop repair", plan: "Basic", phone: "9800000008", verified: true, days: 2, tr: { hi: { what: "मोबाइल और लैपटॉप रिपेयर", headline: "स्क्रीन, बैटरी और चार्जिंग की समस्या" }, mr: { what: "मोबाइल आणि लॅपटॉप दुरुस्ती", headline: "स्क्रीन, बॅटरी आणि चार्जिंगच्या अडचणी" }, gu: { what: "મોબાઇલ અને લેપટોપ રિપેર", headline: "સ્ક્રીન, બેટરી અને ચાર્જિંગની તકલીફ" } } },
   { name: "Aqua Care", what: "RO service", headline: "Water purifier service and filter change", priceText: "₹350 / visit", area: "Achole Rd", lat: 19.4240, lng: 72.8280, icon: "ti-droplet", keywords: "ro water filter purifier", plan: "Basic", phone: "9800000009", verified: false, days: 8, tr: { hi: { what: "RO सर्विस", headline: "वॉटर प्यूरीफ़ायर सर्विस और फ़िल्टर बदलना" }, mr: { what: "RO सर्व्हिस", headline: "वॉटर प्युरिफायर सर्व्हिस आणि फिल्टर बदल" }, gu: { what: "RO સર્વિસ", headline: "વોટર પ્યુરિફાયર સર્વિસ અને ફિલ્ટર બદલવું" } } },
   { name: "Sweet Crumbs", what: "Home bakery", headline: "Birthday cakes, eggless available", priceText: "₹750 / kg", area: "Vasai Rd", lat: 19.3850, lng: 72.8320, icon: "ti-cake", keywords: "cake bakery birthday केक", plan: "Silver", phone: "9800000010", verified: false, days: 2, tr: { hi: { what: "होम बेकरी", headline: "बर्थडे केक, एगलेस भी मिलता है" }, mr: { what: "होम बेकरी", headline: "वाढदिवसाचे केक, एगलेसही मिळतात" }, gu: { what: "હોમ બેકરી", headline: "બર્થડે કેક, એગલેસ પણ મળે છે" } } }
-].map((a, i) => ({ ...a, id: "demo" + i, updatedMs: Date.now() - a.days * 864e5 }));
+].map((a, i) => ({ ...a, id: "demo" + i, updatedMs: Date.now() - a.days * 864e5, createdAt: Date.now() - a.days * 864e5 }));
+DEMO[2].dropAt = Date.now() - 2 * 36e5; DEMO[2].prevPrice = "₹449 each"; // Riya Boutique: price cut today
+DEMO[5].createdAt = Date.now() - 36e5;                                    // Patil Fruit Mart: posted today
 
 let buls = [];
 const DEMO_BUL = [
@@ -199,9 +203,12 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) flush
 
 // ---------- distance + search ----------
 function dist(a) { return me && typeof a.lat === "number" ? km(me.lat, me.lng, a.lat, a.lng) : null; }
+let todayOnly = false, newCount = 0;
 function visibleAds() {
   const words = $("q").value.toLowerCase().split(/\s+/).filter(w => w.length > 1);
   let list = ads.map(a => ({ a, d: dist(a) })).filter(o => locOff || o.d == null || o.d <= radius);
+  newCount = list.filter(o => isNewToday(o.a)).length;
+  if (todayOnly) list = list.filter(o => isNewToday(o.a));
   if (words.length) {
     list = list.map(o => { const txt = searchText(o.a) + " " + localize(o.a, lang).priceText.toLowerCase(); return { ...o, sc: words.filter(w => txt.includes(w)).length }; })
       .filter(o => o.sc > 0).sort((p, r) => r.sc - p.sc || (p.d ?? 0) - (r.d ?? 0));
@@ -264,7 +271,8 @@ function render() {
   track.querySelectorAll(".ad").forEach(el => io.unobserve(el));
   track.innerHTML = ""; y = 0; track.style.transform = "translateY(0)";
   $("cnt").textContent = searching ? t.matching(list.length) : t.adsNear(list.length);
-  if (!list.length) { vp.style.overflowY = "auto"; vp.style.touchAction = "pan-y"; track.innerHTML = `<div class="msg">${esc(searching ? t.noAds : t.noAdsYet)}</div>`; slots = []; autoScroll = false; return; }
+  $("newBtn").textContent = t.newToday(newCount); $("newBtn").classList.toggle("on", todayOnly);
+  if (!list.length) { vp.style.overflowY = "auto"; vp.style.touchAction = "pan-y"; track.innerHTML = `<div class="msg">${esc(todayOnly ? t.noNewToday : searching ? t.noAds : t.noAdsYet)}</div>`; slots = []; autoScroll = false; return; }
   slots = makeSlots(list, searching); slotIx = 0;
   autoScroll = list.length >= 4; // a handful of ads: show them still, no endless repeat
   vp.style.overflowY = autoScroll ? "hidden" : "auto"; vp.style.touchAction = autoScroll ? "none" : "pan-y"; vp.scrollTop = 0;
@@ -404,6 +412,8 @@ $("rad").onchange = () => { radius = +$("rad").value; store.set("radius", radius
 $("q").addEventListener("input", () => { $("clr").style.display = $("q").value ? "block" : "none"; refresh(); });
 $("clr").onclick = () => { $("q").value = ""; $("clr").style.display = "none"; refresh(); };
 
+$("newBtn").onclick = () => { todayOnly = !todayOnly; render(); };
+
 // ---------- tabs: Ads | Bulletin ----------
 let tab = "ads";
 function refresh() { if (tab === "ads") render(); else renderBul(); }
@@ -411,7 +421,7 @@ function setTab(t) {
   if (t === tab) return;
   tab = t; $("q").value = ""; $("clr").style.display = "none";
   $("tabA").classList.toggle("on", t === "ads"); $("tabB").classList.toggle("on", t === "bul");
-  $("vp").style.display = t === "ads" ? "" : "none"; $("bl").style.display = t === "bul" ? "block" : "none";
+  $("vp").style.display = t === "ads" ? "" : "none"; $("newBtn").style.display = t === "ads" ? "" : "none"; $("bl").style.display = t === "bul" ? "block" : "none";
   if (t === "bul") { store.set("bulSeen", Date.now()); updateBadge(); renderBul(); } else render();
   applyLang();
 }

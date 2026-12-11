@@ -1,5 +1,5 @@
 rules_version = '2';
-// My Local AD - Firestore security rules (v5: sellers can post)
+// My Local AD - Firestore security rules (v7: sellers post, price cuts)
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -62,7 +62,10 @@ service cloud.firestore {
       allow update: if isAdmin()
         // owner edits own ad; untrusted edits go back to pending
         || (signedIn() && notBlocked() && resource.data.get('ownerUid', '') == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng', 'where', 'status', 'updatedAt', 'expiresAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng', 'where', 'status', 'updatedAt', 'expiresAt', 'dropAt', 'prevPrice'])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['dropAt', 'prevPrice'])
+                || (request.resource.data.dropAt == request.time && request.resource.data.prevPrice == resource.data.priceText
+                    && request.resource.data.priceText != resource.data.priceText))
             && request.resource.data.updatedAt == request.time
             && validAd(request.resource.data)
             && (request.resource.data.status in ['pending', 'paused'] || (request.resource.data.status == 'live' && trusted())))
