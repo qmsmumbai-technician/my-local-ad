@@ -66,7 +66,7 @@ button.sm{font-size:12.5px;padding:6px 9px}
       <div class="row"><b id="formTitle">New ad</b><span class="pill s-draft" id="fStatus" style="margin-left:auto">Draft</span></div>
       <label>Seller's WhatsApp message (paste it here to keep a copy)</label><textarea id="f-msg" placeholder="Kurti new stock 349 only all size, Tulinj road shop"></textarea>
       <label>Shop name or person's name *</label><input id="f-name" placeholder="Annapurna Tiffin">
-      <label>What they do (type or pick from the list)</label><input id="f-what" placeholder="Tiffin service" list="svcList" autocomplete="off"><datalist id="svcList"></datalist>
+      <label>What they do</label><input id="f-what" placeholder="Tiffin service">
       <div class="two"><div><label>Seller's language</label><select id="f-lang"></select></div><div><label>Seller's mobile *</label><input id="f-phone" inputmode="numeric" maxlength="10" placeholder="10 digits"></div></div>
       <label>Area name *</label><input id="f-area" placeholder="Nallasopara W">
       <label>Location * (lat, lng or a Google Maps link)</label>
@@ -171,7 +171,6 @@ A.onAuthStateChanged(auth, u => {
 
 // ---------- form setup ----------
 $("f-lang").innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
-$("svcList").innerHTML = serviceSuggestions("en").concat(serviceSuggestions("hi")).filter((x, i, a) => a.indexOf(x) === i).map(x => `<option value="${esc(x)}"></option>`).join("");
 let iconTouched = false;
 $("f-icon").addEventListener("change", () => { iconTouched = true; });
 const autoSetIcon = () => { if (!iconTouched) $("f-icon").value = autoIcon($("f-what").value, $("f-head").value, $("f-name").value, $("f-kw").value); };
