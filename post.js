@@ -4,6 +4,8 @@ import { PT, T, WHERE, WHERE_Q, esc, cardHtml, hasBlockedWord, toMillis, autoIco
 let C = null;          // context from index.html: { app, db, fs, lang, toast, isDemo, onClose }
 let A = null;          // firebase-auth module
 let auth = null, user = null, sellerInfo = null, myAds = [];
+let goForm = false;     // after a guest's first sign-in, open the form straight away
+const isAnon = () => !!(user && user.isAnonymous);
 let mode = "choose";   // choose | list | form | guest
 let editing = null;    // ad being edited (signed-in sellers)
 let loc = null;        // {lat,lng}
@@ -22,10 +24,10 @@ export async function openPost(ctx) {
     auth = A.getAuth(C.app);
     A.getRedirectResult(auth).catch(() => {});
     A.onAuthStateChanged(auth, async u => {
-      user = u && !u.isAnonymous ? u : null;
+      user = u || null;
       if (box().style.display === "none") return;
-      if (user) { await loadMine(); mode = "list"; }
-      else if (mode !== "guest") mode = "choose";
+      if (user) { await loadMine(); mode = goForm && !myAds.length ? "form" : "list"; goForm = false; }
+      else mode = "choose";
       draw();
     });
   } else {
@@ -42,7 +44,6 @@ function shell(inner) {
     <div class="dbody">${inner}<div class="hint2">${esc(p.contact)}</div></div>`;
   $("pBack").onclick = () => {
     if (mode === "form" && user) { mode = "list"; editing = null; draw(); }
-    else if (mode === "guest") { mode = "choose"; draw(); }
     else { closePost(); C.onClose && C.onClose(); }
   };
 }
@@ -55,7 +56,10 @@ function draw() {
       <button class="choice" id="cGuest"><i class="ti ti-user" aria-hidden="true"></i><span><b>${esc(p.guest)}</b><small>${esc(p.guestNote)}</small></span></button>
       <div class="perr" id="pErr"></div>`);
     $("cGoogle").onclick = signIn;
-    $("cGuest").onclick = () => { mode = "guest"; editing = null; loc = null; draw(); };
+    $("cGuest").onclick = async () => {
+      editing = null; loc = null; goForm = true;
+      try { await A.signInAnonymously(auth); } catch (e) { goForm = false; const el = $("pErr"); if (el) el.textContent = P().signInFail; }
+    };
     return;
   }
   if (mode === "list") {
@@ -116,10 +120,11 @@ function draw() {
 
 function signedLine() {
   const p = P();
+  if (isAnon()) return `<div class="hint2" style="margin-top:0"><i class="ti ti-device-mobile" aria-hidden="true"></i> ${esc(p.phoneOnly)}</div>`;
   return `<div class="row hint2" style="margin-top:0"><span>${esc(p.signedAs)} ${esc(user ? user.email : "")}</span><button class="sb" id="pOut" style="margin-left:auto">${esc(p.signOut)}</button></div>`;
 }
 function bindSignOut() { const b = $("pOut"); if (b) b.onclick = async () => { await A.signOut(auth); user = null; mode = "choose"; draw(); }; }
-const trusted = () => !!(sellerInfo && sellerInfo.trusted && !sellerInfo.blocked);
+const trusted = () => !isAnon() && !!(sellerInfo && sellerInfo.trusted && !sellerInfo.blocked);
 
 async function signIn() {
   const prov = new A.GoogleAuthProvider();
@@ -166,16 +171,6 @@ async function submit() {
   const btn = $("pSubmit"); btn.disabled = true;
   const content = { ...d, lat: loc.lat, lng: loc.lng, lang: C.lang };
   try {
-    if (!user) {
-      // guest: always waits for admin approval
-      const key = "mla_guest_" + new Date().toISOString().slice(0, 10);
-      const n = +(localStorage.getItem(key) || 0);
-      if (n >= 3) { err.textContent = p.guestLimit; btn.disabled = false; return; }
-      await fs.addDoc(fs.collection(db, "ads"), { ...content, status: "pending", guest: true, plan: "Free", repeats: 1, verified: false, reportCount: 0,
-        createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp(), expiresAt: fs.Timestamp.fromMillis(Date.now() + 30 * DAY) });
-      try { localStorage.setItem(key, String(n + 1)); } catch {}
-      thanks(p.sentPending); return;
-    }
     if (editing) {
       const keepLive = editing.status === "live" && trusted();
       const status = editing.status === "paused" ? "paused" : keepLive ? "live" : "pending";
@@ -187,7 +182,7 @@ async function submit() {
       const slot = [1, 2, 3].map(i => `${user.uid}_${i}`).find(id => !used.has(id));
       if (!slot) { err.textContent = p.limit; btn.disabled = false; return; }
       const status = trusted() ? "live" : "pending";
-      await fs.setDoc(fs.doc(db, "ads", slot), { ...content, status, ownerUid: user.uid, ownerEmail: user.email || "", plan: "Free", repeats: 1, verified: false, reportCount: 0,
+      await fs.setDoc(fs.doc(db, "ads", slot), { ...content, status, ownerUid: user.uid, ownerEmail: user.email || "", ...(isAnon() ? { guest: true } : {}), plan: "Free", repeats: 1, verified: false, reportCount: 0,
         createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp(), expiresAt: fs.Timestamp.fromMillis(Date.now() + 30 * DAY) });
       C.toast(status === "live" ? p.sentLive : p.sentPending);
     }

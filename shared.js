@@ -297,10 +297,11 @@ export function drawCardImage(ad) {
 // ---------- "Post your ad" screen labels ----------
 export const PT = {
   en: {
+    phoneOnly: "Your ads are saved on this phone. To edit them later, open \"Post your ad\" on this same phone. Every change is checked by us before it goes live.",
     btn: "Post your ad", title: "Post your ad", back: "Back",
     chooseHow: "How do you want to post?",
     google: "Sign in with Google", googleNote: "You can edit your own ads later. After your first ad is approved, new ads go live at once.",
-    guest: "Post without account", guestNote: "We check every ad and make it live. To change it later, call or WhatsApp us.",
+    guest: "Post without account", guestNote: "No Gmail needed. We check every ad before it goes live. You can edit it later from this same phone.",
     myAds: "My ads", newAd: "New ad", signedAs: "Signed in as", signOut: "Sign out",
     fName: "Shop name or your name *", fWhat: "What you do (e.g. Baby sitting, Tiffin, Tailor)", fPhone: "Your mobile number *", fArea: "Area name *",
     fLoc: "Shop location *", useLoc: "Use my location", locSet: "Location set", locFail: "Couldn't get location. Allow location and try again.",
@@ -317,10 +318,11 @@ export const PT = {
     guestLimit: "You've sent 3 ads today. Please try again tomorrow or contact us."
   },
   hi: {
+    phoneOnly: "आपके विज्ञापन इसी फ़ोन में सेव हैं। बाद में बदलने के लिए इसी फ़ोन पर \"विज्ञापन डालें\" खोलें। हर बदलाव हम जांचकर चालू करेंगे।",
     btn: "विज्ञापन डालें", title: "अपना विज्ञापन डालें", back: "वापस",
     chooseHow: "आप कैसे विज्ञापन डालना चाहते हैं?",
     google: "Google से साइन इन करें", googleNote: "आप बाद में अपना विज्ञापन खुद बदल सकेंगे। पहला विज्ञापन मंज़ूर होने के बाद नए विज्ञापन तुरंत चालू होंगे।",
-    guest: "बिना अकाउंट के डालें", guestNote: "हम हर विज्ञापन जांचकर चालू करेंगे। बाद में बदलने के लिए हमें कॉल या WhatsApp करें।",
+    guest: "बिना अकाउंट के डालें", guestNote: "Gmail की ज़रूरत नहीं। हर विज्ञापन हम जांचकर चालू करेंगे। बाद में इसी फ़ोन से बदल सकते हैं।",
     myAds: "मेरे विज्ञापन", newAd: "नया विज्ञापन", signedAs: "साइन इन:", signOut: "साइन आउट",
     fName: "दुकान का नाम या आपका नाम *", fWhat: "आप क्या करते हैं (जैसे बच्चों की देखभाल, टिफ़िन, दर्जी)", fPhone: "आपका मोबाइल नंबर *", fArea: "इलाके का नाम *",
     fLoc: "दुकान की लोकेशन *", useLoc: "मेरी लोकेशन लें", locSet: "लोकेशन सेट हो गई", locFail: "लोकेशन नहीं मिली। लोकेशन की अनुमति दें और फिर कोशिश करें।",
@@ -337,10 +339,11 @@ export const PT = {
     guestLimit: "आज आप 3 विज्ञापन भेज चुके हैं। कल फिर कोशिश करें या हमसे संपर्क करें।"
   },
   mr: {
+    phoneOnly: "तुमच्या जाहिराती याच फोनमध्ये सेव्ह आहेत. नंतर बदल करण्यासाठी याच फोनवर \"जाहिरात टाका\" उघडा. प्रत्येक बदल आम्ही तपासून सुरू करू.",
     btn: "जाहिरात टाका", title: "तुमची जाहिरात टाका", back: "मागे",
     chooseHow: "तुम्हाला जाहिरात कशी टाकायची आहे?",
     google: "Google ने साइन इन करा", googleNote: "नंतर तुमची जाहिरात तुम्ही स्वतः बदलू शकाल. पहिली जाहिरात मंजूर झाल्यावर नवीन जाहिराती लगेच सुरू होतील.",
-    guest: "अकाउंटशिवाय टाका", guestNote: "आम्ही प्रत्येक जाहिरात तपासून सुरू करू. नंतर बदल करण्यासाठी आम्हाला कॉल किंवा WhatsApp करा.",
+    guest: "अकाउंटशिवाय टाका", guestNote: "Gmail ची गरज नाही. प्रत्येक जाहिरात आम्ही तपासून सुरू करू. नंतर याच फोनवरून बदल करू शकता.",
     myAds: "माझ्या जाहिराती", newAd: "नवीन जाहिरात", signedAs: "साइन इन:", signOut: "साइन आउट",
     fName: "दुकानाचे नाव किंवा तुमचे नाव *", fWhat: "तुम्ही काय करता (उदा. बाळाची काळजी, डबा, शिंपी)", fPhone: "तुमचा मोबाइल नंबर *", fArea: "परिसराचे नाव *",
     fLoc: "दुकानाचे लोकेशन *", useLoc: "माझे लोकेशन घ्या", locSet: "लोकेशन सेट झाले", locFail: "लोकेशन मिळाले नाही. परवानगी द्या आणि पुन्हा प्रयत्न करा.",
@@ -357,10 +360,11 @@ export const PT = {
     guestLimit: "आज तुम्ही 3 जाहिराती पाठवल्या आहेत. उद्या पुन्हा प्रयत्न करा किंवा आमच्याशी संपर्क करा."
   },
   gu: {
+    phoneOnly: "તમારી જાહેરાતો આ જ ફોનમાં સેવ છે. પછી બદલવા માટે આ જ ફોન પર \"જાહેરાત મૂકો\" ખોલો. દરેક ફેરફાર અમે તપાસીને ચાલુ કરીશું.",
     btn: "જાહેરાત મૂકો", title: "તમારી જાહેરાત મૂકો", back: "પાછા",
     chooseHow: "તમે જાહેરાત કેવી રીતે મૂકવા માંગો છો?",
     google: "Google થી સાઇન ઇન કરો", googleNote: "પછીથી તમે તમારી જાહેરાત જાતે બદલી શકશો. પહેલી જાહેરાત મંજૂર થયા પછી નવી જાહેરાતો તરત ચાલુ થશે.",
-    guest: "એકાઉન્ટ વગર મૂકો", guestNote: "અમે દરેક જાહેરાત તપાસીને ચાલુ કરીશું. પછી બદલવા માટે અમને કૉલ કે WhatsApp કરો.",
+    guest: "એકાઉન્ટ વગર મૂકો", guestNote: "Gmail ની જરૂર નથી. દરેક જાહેરાત અમે તપાસીને ચાલુ કરીશું. પછી આ જ ફોનથી બદલી શકો છો.",
     myAds: "મારી જાહેરાતો", newAd: "નવી જાહેરાત", signedAs: "સાઇન ઇન:", signOut: "સાઇન આઉટ",
     fName: "દુકાનનું નામ અથવા તમારું નામ *", fWhat: "તમે શું કરો છો (દા.ત. બાળકની સંભાળ, ટિફિન, દરજી)", fPhone: "તમારો મોબાઇલ નંબર *", fArea: "વિસ્તારનું નામ *",
     fLoc: "દુકાનનું લોકેશન *", useLoc: "મારું લોકેશન લો", locSet: "લોકેશન સેટ થયું", locFail: "લોકેશન મળ્યું નહીં. મંજૂરી આપો અને ફરી પ્રયત્ન કરો.",
