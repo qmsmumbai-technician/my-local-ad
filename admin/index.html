@@ -152,7 +152,8 @@ if (isDemo) { document.body.insertAdjacentHTML("beforeend", `<section><div class
 const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
 const A = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
 const F = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-const app = initializeApp(firebaseConfig);
+// separate login slot: admin sign-in never replaces a seller's phone account in the same browser
+const app = initializeApp(firebaseConfig, "admin");
 const auth = A.getAuth(app), db = F.getFirestore(app);
 
 // ---------- sign in ----------
