@@ -1,15 +1,12 @@
-// My Local AD - Firebase settings
-// 1. Paste your Firebase web app config below (Firebase console > Project settings > Your apps).
-// 2. Put the email you use to log in to the admin panel in adminEmail.
-// While apiKey still starts with "PASTE", the customer app runs in DEMO mode with sample ads.
+// My Local AD - Firebase settings (project: my-local-ad-b1d5b)
 
 export const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE.appspot.com",
-  messagingSenderId: "PASTE",
-  appId: "PASTE"
+  apiKey: "AIzaSyBRtuGNCdWvkP5kK-dQCghZFmk_IGr1d3c",
+  authDomain: "my-local-ad-b1d5b.firebaseapp.com",
+  projectId: "my-local-ad-b1d5b",
+  storageBucket: "my-local-ad-b1d5b.firebasestorage.app",
+  messagingSenderId: "1066896710802",
+  appId: "1:1066896710802:web:7358af5fbdf186ed7ada4b"
 };
 
 export const adminEmail = "abodedigitaltech@gmail.com";
