@@ -29,7 +29,9 @@ button.sm{font-size:12.5px;padding:6px 9px}
 .hint{font-size:12px;color:#7A5A3A;margin-top:4px}
 .sug{display:block;width:100%;text-align:left;margin-top:6px;font-weight:400}
 .pill{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:999px;font-weight:600}
-.s-draft{background:#F1EFE8;color:#444441}.s-waiting{background:#FAEEDA;color:#633806}.s-live{background:#EAF3DE;color:#27500A}.s-paused{background:#FCEBEB;color:#791F1F}
+.s-draft{background:#F1EFE8;color:#444441}.s-waiting{background:#FAEEDA;color:#633806}.s-live{background:#EAF3DE;color:#27500A}.s-paused{background:#FCEBEB;color:#791F1F}.s-pending{background:#FDE7CC;color:#9A3412}.s-rejected{background:#F1EFE8;color:#791F1F}
+.qbar{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #F3D9BF;border-radius:10px;padding:8px 10px;margin-bottom:10px}
+.ck{width:22px;height:22px;flex:none}
 .row{display:flex;align-items:center;gap:8px}
 .list-item{background:#fff;border:1px solid #F3D9BF;border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -59,7 +61,7 @@ button.sm{font-size:12.5px;padding:6px 9px}
   <div class="tabs"><button data-tab="form" class="on">New / edit ad</button><button data-tab="list">All ads</button><button data-tab="bul">Bulletin</button><button data-tab="reports">Reports</button></div>
 
   <section id="tab-form">
-    <div class="mt"><div><small>Waiting for YES</small><b id="mW">0</b></div><div><small>Live ads</small><b id="mL">0</b></div><div><small>Reports</small><b id="mR">0</b></div></div>
+    <div class="mt"><div><small>To approve</small><b id="mW">0</b></div><div><small>Live ads</small><b id="mL">0</b></div><div><small>Reports</small><b id="mR">0</b></div></div>
     <div class="card">
       <div class="row"><b id="formTitle">New ad</b><span class="pill s-draft" id="fStatus" style="margin-left:auto">Draft</span></div>
       <label>Seller's WhatsApp message (paste it here to keep a copy)</label><textarea id="f-msg" placeholder="Kurti new stock 349 only all size, Tulinj road shop"></textarea>
@@ -169,7 +171,7 @@ A.onAuthStateChanged(auth, u => {
 // ---------- form setup ----------
 $("f-lang").innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 $("f-icon").innerHTML = ICONS.map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
-let editId = null, editStatus = "draft", ads = [], reports = [], pvLang = "en";
+let editId = null, editStatus = "draft", ads = [], reports = [], pvLang = "en", sellers = {};
 
 function readForm() {
   const ll = parseLatLng($("f-loc").value);
@@ -201,7 +203,7 @@ function fillForm(a) {
 }
 function setStatus(s) {
   editStatus = s;
-  const names = { draft: "Draft", waiting: "Waiting for YES", live: "Live", paused: "Paused" };
+  const names = { draft: "Draft", waiting: "Waiting for YES", live: "Live", paused: "Paused", pending: "Seller post · to approve", rejected: "Rejected" };
   $("fStatus").className = "pill s-" + s; $("fStatus").textContent = names[s];
   $("formTitle").textContent = editId ? "Edit ad" : "New ad";
 }
@@ -281,8 +283,10 @@ $("dlImg").onclick = () => {
 $("openChat").onclick = () => open(`https://wa.me/91${lastPhone}?text=${encodeURIComponent(lastMsg)}`, "_blank");
 
 $("bPub").onclick = async () => {
-  if (!editId || (editStatus !== "waiting" && editStatus !== "paused" && editStatus !== "live")) { $("ferr").textContent = "Send it to the seller first, and publish after they reply YES."; return; }
+  if (!editId || !["waiting", "paused", "live", "pending", "rejected"].includes(editStatus)) { $("ferr").textContent = "Send it to the seller first, and publish after they reply YES."; return; }
   const a = await save("live"); if (!a) return;
+  const orig = ads.find(x => x.id === editId);
+  if (orig && orig.ownerUid) await trustSeller(orig);
   toast("Published · now in the feed");
   $("sendMsg").textContent = SELLER_MSG.live[a.lang](a.area); lastMsg = $("sendMsg").textContent; lastPhone = a.phone;
   lastImg = await new Promise(r => drawCardImage({ ...a, ...localize(a, a.lang) }).toBlob(r, "image/png"));
@@ -291,42 +295,77 @@ $("bPub").onclick = async () => {
 
 // ---------- load + list ----------
 async function loadAll() {
-  const [s1, s2] = await Promise.all([F.getDocs(F.collection(db, "ads")), F.getDocs(F.collection(db, "reports"))]);
+  const [s1, s2, s3] = await Promise.all([F.getDocs(F.collection(db, "ads")), F.getDocs(F.collection(db, "reports")), F.getDocs(F.collection(db, "sellers"))]);
+  sellers = {}; s3.docs.forEach(d => sellers[d.id] = d.data());
   ads = s1.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => toMillis(y.updatedAt) - toMillis(x.updatedAt));
   reports = s2.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => toMillis(y.createdAt) - toMillis(x.createdAt));
-  $("mW").textContent = ads.filter(a => a.status === "waiting").length;
+  $("mW").textContent = ads.filter(a => a.status === "waiting" || a.status === "pending").length;
   $("mL").textContent = ads.filter(a => a.status === "live").length;
   $("mR").textContent = reports.length;
   drawList(); drawReports(); loadBuls();
 }
 
 let filter = "all";
-const FILTERS = [["all", "All"], ["live", "Live"], ["waiting", "Waiting"], ["draft", "Draft"], ["paused", "Paused"], ["ending", "Plan ends in 7 days"]];
+const FILTERS = [["all", "All"], ["pending", "Seller posts to approve"], ["live", "Live"], ["waiting", "Waiting for YES"], ["draft", "Draft"], ["paused", "Paused"], ["reported", "Reported"], ["rejected", "Rejected"], ["ending", "Plan ends in 7 days"]];
 function drawList() {
   $("chips").innerHTML = FILTERS.map(([k, v]) => `<button class="sm ${k === filter ? "on" : ""}" data-f="${k}">${v}</button>`).join("");
   $("chips").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; drawList(); });
   const q = $("lq").value.toLowerCase().trim();
   const soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-  const list = ads.filter(a => (filter === "all" || a.status === filter || (filter === "ending" && a.planEnds && a.planEnds <= soon && a.status === "live")) &&
-    (!q || [a.name, a.area, a.phone, a.what].join(" ").toLowerCase().includes(q)));
-  const names = { draft: "Draft", waiting: "Waiting for YES", live: "Live", paused: "Paused" };
-  $("list").innerHTML = list.length ? list.map(a => `<div class="list-item">
-    <div class="row"><b>${esc(a.name)}</b><span class="pill s-${esc(a.status)}" style="margin-left:auto">${names[a.status] || esc(a.status)}</span></div>
-    <div class="hint">${esc(a.what)} · ${esc(a.area)} · ${esc(a.priceText)}</div>
-    <div class="hint">${esc(a.plan || "Free")}${a.planEnds ? " · ends " + esc(a.planEnds) : ""} · ${esc(LANGS[a.lang] || "")} · ${esc(a.phone)}</div>
+  const list = ads.filter(a => (filter === "all" || a.status === filter || (filter === "reported" && (a.reportCount || 0) > 0) || (filter === "ending" && a.planEnds && a.planEnds <= soon && a.status === "live")) &&
+    (!q || [a.name, a.area, a.phone, a.what, a.ownerEmail].join(" ").toLowerCase().includes(q)));
+  const names = { draft: "Draft", waiting: "Waiting for YES", live: "Live", paused: "Paused", pending: "To approve", rejected: "Rejected" };
+  const by = a => a.ownerUid ? `Seller: ${esc(a.ownerEmail || "Google account")}${sellers[a.ownerUid] && sellers[a.ownerUid].trusted ? " · trusted" : ""}${sellers[a.ownerUid] && sellers[a.ownerUid].blocked ? " · BLOCKED" : ""}` : a.guest ? "Seller: no account (guest)" : "Posted by admin";
+  const pend = list.filter(a => a.status === "pending");
+  $("list").innerHTML = (pend.length ? `<div class="qbar"><input type="checkbox" class="ck" id="ckAll"><span style="font-size:13px">Select all (${pend.length})</span><button class="sm pri" id="apAll" style="margin-left:auto">Approve checked</button></div>` : "") +
+    (list.length ? list.map(a => `<div class="list-item">
+    <div class="row">${a.status === "pending" ? `<input type="checkbox" class="ck" data-ck="${esc(a.id)}">` : ""}<b>${esc(a.name)}</b><span class="pill s-${esc(a.status)}" style="margin-left:auto">${names[a.status] || esc(a.status)}</span></div>
+    ${a.status === "pending" ? `<div style="margin:8px 0">${cardHtml(a, null, T.en)}</div>` : `<div class="hint">${esc(a.what)} · ${esc(a.area)} · ${esc(a.priceText)}</div>`}
+    <div class="hint">${esc(a.plan || "Free")}${a.planEnds ? " · ends " + esc(a.planEnds) : ""}${a.expiresAt ? " · expires " + esc(new Date(toMillis(a.expiresAt)).toLocaleDateString("en-IN")) : ""} · ${esc(LANGS[a.lang] || "")} · ${esc(a.phone)}</div>
+    <div class="hint">${by(a)}${(a.reportCount || 0) > 0 ? ` · <b style="color:#A32D2D">${a.reportCount} reports${a.reportCount >= 3 ? " (hidden from customers)" : ""}</b>` : ""}</div>
     <div class="acts">
+      ${a.status === "pending" ? `<button class="sm pri" data-a="approve" data-id="${esc(a.id)}">Approve</button><button class="sm" data-a="reject" data-id="${esc(a.id)}">Reject</button>` : ""}
       <button class="sm" data-a="edit" data-id="${esc(a.id)}">Edit</button>
+      ${(a.reportCount || 0) > 0 ? `<button class="sm" data-a="clearrep" data-id="${esc(a.id)}">Clear reports</button>` : ""}
+      ${a.ownerUid && !(sellers[a.ownerUid] && sellers[a.ownerUid].blocked) ? `<button class="sm" data-a="block" data-id="${esc(a.id)}">Block seller</button>` : ""}
+      ${a.ownerUid && sellers[a.ownerUid] && sellers[a.ownerUid].blocked ? `<button class="sm" data-a="unblock" data-id="${esc(a.id)}">Unblock seller</button>` : ""}
       ${a.status === "live" ? `<button class="sm" data-a="pause" data-id="${esc(a.id)}">Pause</button>` : ""}
       ${a.status === "paused" ? `<button class="sm" data-a="resume" data-id="${esc(a.id)}">Resume</button>` : ""}
       <button class="sm" data-a="stats" data-id="${esc(a.id)}">7-day report</button>
       <button class="sm" data-a="del" data-id="${esc(a.id)}">Delete</button>
-    </div><div id="x-${esc(a.id)}"></div></div>`).join("") : `<div class="hint" style="font-size:14px">No ads here.</div>`;
+    </div><div id="x-${esc(a.id)}"></div></div>`).join("") : `<div class="hint" style="font-size:14px">No ads here.</div>`);
   $("list").querySelectorAll("[data-a]").forEach(b => b.onclick = () => listAction(b.dataset.a, b.dataset.id, b));
+  if ($("ckAll")) {
+    $("ckAll").onchange = () => $("list").querySelectorAll("[data-ck]").forEach(c => c.checked = $("ckAll").checked);
+    $("apAll").onclick = async () => {
+      const ids = [...$("list").querySelectorAll("[data-ck]:checked")].map(c => c.dataset.ck);
+      if (!ids.length) return toast("Tick the ads to approve");
+      for (const id of ids) { const a = ads.find(x => x.id === id); if (a) await approve(a); }
+      toast(`${ids.length} approved`); loadAll();
+    };
+  }
 }
 $("lq").addEventListener("input", drawList);
 
+async function trustSeller(a) {
+  if (!a.ownerUid) return;
+  await F.setDoc(F.doc(db, "sellers", a.ownerUid), { trusted: true, email: a.ownerEmail || "" }, { merge: true });
+}
+async function approve(a) {
+  await F.updateDoc(F.doc(db, "ads", a.id), { status: "live", updatedAt: F.serverTimestamp() });
+  await trustSeller(a);
+}
 async function listAction(what, id, btn) {
   const a = ads.find(x => x.id === id); if (!a) return;
+  if (what === "approve") { await approve(a); toast("Approved · live now"); loadAll(); return; }
+  if (what === "reject") { await F.updateDoc(F.doc(db, "ads", id), { status: "rejected" }); toast("Rejected"); loadAll(); return; }
+  if (what === "clearrep") { await F.updateDoc(F.doc(db, "ads", id), { reportCount: 0 }); toast("Reports cleared"); loadAll(); return; }
+  if (what === "block" || what === "unblock") {
+    if (what === "block" && btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "Tap again to block"; setTimeout(() => { btn.dataset.sure = ""; btn.textContent = "Block seller"; }, 4000); return; }
+    await F.setDoc(F.doc(db, "sellers", a.ownerUid), { blocked: what === "block", email: a.ownerEmail || "" }, { merge: true });
+    if (what === "block") for (const x of ads.filter(x => x.ownerUid === a.ownerUid && x.status === "live")) await F.updateDoc(F.doc(db, "ads", x.id), { status: "paused" });
+    toast(what === "block" ? "Seller blocked · ads paused" : "Seller unblocked"); loadAll(); return;
+  }
   if (what === "edit") { editId = id; fillForm(a); setStatus(a.status || "draft"); showTab("form"); window.scrollTo(0, 0); }
   if (what === "pause" || what === "resume") { await F.updateDoc(F.doc(db, "ads", id), { status: what === "pause" ? "paused" : "live" }); toast(what === "pause" ? "Paused" : "Live again"); loadAll(); }
   if (what === "del") {
