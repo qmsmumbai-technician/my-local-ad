@@ -261,7 +261,10 @@ async function save(status) {
   try {
     if (editId) {
       const orig = ads.find(x => x.id === editId);
-      if (orig && (orig.priceText || "").trim() !== a.priceText.trim()) { data.dropAt = F.serverTimestamp(); data.prevPrice = orig.priceText || ""; } // any price change counts as new
+      // any price change counts as new, at most once every 3 days
+      const lastDrop = orig ? toMillis(orig.dropAt) : 0;
+      if (orig && (orig.priceText || "").trim() !== a.priceText.trim() && (!lastDrop || Date.now() - lastDrop > 3 * 864e5)) { data.dropAt = F.serverTimestamp(); data.prevPrice = orig.priceText || ""; }
+      else if (orig && (orig.priceText || "").trim() !== a.priceText.trim()) toast("Price saved · the 'new price' badge shows only once every 3 days");
       await F.updateDoc(F.doc(db, "ads", editId), data);
     }
     else { data.createdAt = F.serverTimestamp(); const r = await F.addDoc(F.collection(db, "ads"), data); editId = r.id; }
@@ -344,6 +347,7 @@ function drawList() {
       ${a.status === "live" ? `<button class="sm" data-a="pause" data-id="${esc(a.id)}">Pause</button>` : ""}
       ${a.status === "paused" ? `<button class="sm" data-a="resume" data-id="${esc(a.id)}">Resume</button>` : ""}
       <button class="sm" data-a="stats" data-id="${esc(a.id)}">7-day report</button>
+      <button class="sm" data-a="move" data-id="${esc(a.id)}">Move to seller's phone</button>
       <button class="sm" data-a="del" data-id="${esc(a.id)}">Delete</button>
     </div><div id="x-${esc(a.id)}"></div></div>`).join("") : `<div class="hint" style="font-size:14px">No ads here.</div>`);
   $("list").querySelectorAll("[data-a]").forEach(b => b.onclick = () => listAction(b.dataset.a, b.dataset.id, b));
@@ -377,6 +381,25 @@ async function listAction(what, id, btn) {
     await F.setDoc(F.doc(db, "sellers", a.ownerUid), { blocked: what === "block", email: a.ownerEmail || "" }, { merge: true });
     if (what === "block") for (const x of ads.filter(x => x.ownerUid === a.ownerUid && x.status === "live")) await F.updateDoc(F.doc(db, "ads", x.id), { status: "paused" });
     toast(what === "block" ? "Seller blocked · ads paused" : "Seller unblocked"); loadAll(); return;
+  }
+  if (what === "move") {
+    const box = $("x-" + id);
+    box.innerHTML = `<div class="hint" style="margin-top:8px">Seller opens "Post your ad" → "Post without account" on his phone and sends you his phone code.</div>
+      <div class="row" style="gap:6px;margin-top:6px"><input id="mv-${esc(id)}" placeholder="Phone code (8 letters)" maxlength="8" style="flex:1;font-family:monospace">
+      <button class="sm pri" id="mvb-${esc(id)}">Move</button></div>`;
+    $("mvb-" + id).onclick = async () => {
+      const code = $("mv-" + id).value.trim();
+      if (!/^[A-Za-z0-9]{8}$/.test(code)) return toast("The code has 8 letters and numbers");
+      try {
+        const c = await F.getDoc(F.doc(db, "phoneCodes", code));
+        if (!c.exists()) return toast("Code not found. Check capital and small letters.");
+        const upd = { ownerUid: c.data().uid, ownerEmail: "", guest: true, updatedAt: F.serverTimestamp() };
+        if (!a.expiresAt) upd.expiresAt = F.Timestamp.fromMillis(Date.now() + 30 * 864e5);
+        await F.updateDoc(F.doc(db, "ads", id), upd);
+        toast("Moved · seller can edit it from his phone now"); loadAll();
+      } catch (e) { console.error(e); toast("Could not move: " + (e.code || "error")); }
+    };
+    return;
   }
   if (what === "edit") { editId = id; fillForm(a); setStatus(a.status || "draft"); showTab("form"); window.scrollTo(0, 0); }
   if (what === "pause" || what === "resume") { await F.updateDoc(F.doc(db, "ads", id), { status: what === "pause" ? "paused" : "live" }); toast(what === "pause" ? "Paused" : "Live again"); loadAll(); }
