@@ -66,7 +66,7 @@ button.sm{font-size:12.5px;padding:6px 9px}
       <div class="row"><b id="formTitle">New ad</b><span class="pill s-draft" id="fStatus" style="margin-left:auto">Draft</span></div>
       <label>Seller's WhatsApp message (paste it here to keep a copy)</label><textarea id="f-msg" placeholder="Kurti new stock 349 only all size, Tulinj road shop"></textarea>
       <label>Shop name or person's name *</label><input id="f-name" placeholder="Annapurna Tiffin">
-      <label>What they do (short)</label><input id="f-what" placeholder="Tiffin service">
+      <label>What they do (type or pick from the list)</label><input id="f-what" placeholder="Tiffin service" list="svcList" autocomplete="off"><datalist id="svcList"></datalist>
       <div class="two"><div><label>Seller's language</label><select id="f-lang"></select></div><div><label>Seller's mobile *</label><input id="f-phone" inputmode="numeric" maxlength="10" placeholder="10 digits"></div></div>
       <label>Area name *</label><input id="f-area" placeholder="Nallasopara W">
       <label>Location * (lat, lng or a Google Maps link)</label>
@@ -77,7 +77,8 @@ button.sm{font-size:12.5px;padding:6px 9px}
       <button id="ideas" type="button" style="width:100%;margin-top:8px"><i class="ti ti-sparkles" aria-hidden="true"></i> Headline ideas</button>
       <div id="sugs"></div>
       <label>Search keywords (extra words customers may type, in any script)</label><input id="f-kw" placeholder="dabba, lunch, टिफ़िन, ટિફિન">
-      <div class="two"><div><label>Icon</label><select id="f-icon"></select></div><div><label>Plan</label><select id="f-plan"><option>Free</option><option>Basic</option><option>Silver</option><option>Gold</option></select></div></div>
+      <label>Where is the service?</label><select id="f-where"><option value="">—</option><option value="home">From home (seller's home)</option><option value="visit">At your home (seller visits)</option><option value="shop">At shop</option></select>
+      <div class="two"><div><label>Icon (automatic, change if needed)</label><select id="f-icon"></select></div><div><label>Plan</label><select id="f-plan"><option>Free</option><option>Basic</option><option>Silver</option><option>Gold</option></select></div></div>
       <div class="two"><div><label>Plan ends on</label><input id="f-end" type="date"></div><div><label>&nbsp;</label><label style="display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:#2B1A0A"><input id="f-ver" type="checkbox" style="width:auto"> Number verified</label></div></div>
       <div class="hint">Verified = the seller messaged from the same number shown on the ad.</div>
       <div class="err" id="ferr"></div>
@@ -140,7 +141,7 @@ button.sm{font-size:12.5px;padding:6px 9px}
 
 <script type="module">
 import { firebaseConfig, adminEmail, isDemo } from "../firebase-config.js";
-import { esc, cardHtml, CARD_CSS, ICONS, LANGS, SELLER_MSG, HEADLINE_IDEAS, parseLatLng, repeatsFor, toMillis, drawCardImage, T, localize } from "../shared.js";
+import { WHERE, esc, cardHtml, CARD_CSS, ICONS, LANGS, SELLER_MSG, HEADLINE_IDEAS, parseLatLng, repeatsFor, toMillis, drawCardImage, T, localize, autoIcon, serviceSuggestions } from "../shared.js";
 
 const st = document.createElement("style"); st.textContent = CARD_CSS; document.head.appendChild(st);
 const $ = id => document.getElementById(id);
@@ -170,6 +171,11 @@ A.onAuthStateChanged(auth, u => {
 
 // ---------- form setup ----------
 $("f-lang").innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+$("svcList").innerHTML = serviceSuggestions("en").concat(serviceSuggestions("hi")).filter((x, i, a) => a.indexOf(x) === i).map(x => `<option value="${esc(x)}"></option>`).join("");
+let iconTouched = false;
+$("f-icon").addEventListener("change", () => { iconTouched = true; });
+const autoSetIcon = () => { if (!iconTouched) $("f-icon").value = autoIcon($("f-what").value, $("f-head").value, $("f-name").value, $("f-kw").value); };
+["f-what", "f-head", "f-name", "f-kw"].forEach(id => $(id).addEventListener("input", () => { autoSetIcon(); preview(); }));
 $("f-icon").innerHTML = ICONS.map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 let editId = null, editStatus = "draft", ads = [], reports = [], pvLang = "en", sellers = {};
 
@@ -179,7 +185,7 @@ function readForm() {
     sellerMsg: $("f-msg").value.trim(), name: $("f-name").value.trim(), what: $("f-what").value.trim(),
     lang: $("f-lang").value, phone: $("f-phone").value.replace(/\D/g, "").slice(-10), area: $("f-area").value.trim(),
     lat: ll ? ll.lat : null, lng: ll ? ll.lng : null, priceText: $("f-price").value.trim(), headline: $("f-head").value.trim(),
-    keywords: $("f-kw").value.trim(), icon: $("f-icon").value, plan: $("f-plan").value, repeats: repeatsFor($("f-plan").value),
+    keywords: $("f-kw").value.trim(), icon: $("f-icon").value, where: $("f-where").value, plan: $("f-plan").value, repeats: repeatsFor($("f-plan").value),
     planEnds: $("f-end").value || "", verified: $("f-ver").checked, tr: readTr()
   };
 }
@@ -196,8 +202,9 @@ function fillForm(a) {
   $("f-msg").value = a.sellerMsg || ""; $("f-name").value = a.name || ""; $("f-what").value = a.what || "";
   $("f-lang").value = a.lang || "hi"; $("f-phone").value = a.phone || ""; $("f-area").value = a.area || "";
   $("f-loc").value = a.lat != null ? `${a.lat}, ${a.lng}` : ""; $("f-price").value = a.priceText || ""; $("f-head").value = a.headline || "";
-  $("f-kw").value = a.keywords || ""; $("f-icon").value = a.icon || "ti-building-store"; $("f-plan").value = a.plan || "Free";
+  $("f-kw").value = a.keywords || ""; $("f-icon").value = a.icon || "ti-building-store"; $("f-where").value = a.where || ""; $("f-plan").value = a.plan || "Free";
   $("f-end").value = a.planEnds || ""; $("f-ver").checked = !!a.verified;
+  iconTouched = !!a.icon;
   for (const l of TR_LANGS) { const t = (a.tr && a.tr[l]) || {}; $(`tr-${l}-what`).value = t.what || ""; $(`tr-${l}-head`).value = t.headline || ""; }
   $("sugs").innerHTML = ""; $("ferr").textContent = ""; $("sendBox").hidden = true; preview();
 }
@@ -219,6 +226,7 @@ function preview() {
 }
 document.querySelectorAll("#tab-form input, #tab-form select, #tab-form textarea").forEach(el => el.addEventListener("input", preview));
 $("f-lang").addEventListener("change", preview);
+$("f-where").addEventListener("change", preview);
 
 function check(a) {
   const miss = [];
