@@ -141,7 +141,7 @@ button.sm{font-size:12.5px;padding:6px 9px}
 
 <script type="module">
 import { firebaseConfig, adminEmail, isDemo } from "../firebase-config.js";
-import { WHERE, esc, cardHtml, CARD_CSS, ICONS, LANGS, SELLER_MSG, HEADLINE_IDEAS, parseLatLng, repeatsFor, toMillis, drawCardImage, T, localize, autoIcon, serviceSuggestions } from "../shared.js";
+import { WHERE, esc, cardHtml, CARD_CSS, ICONS, LANGS, SELLER_MSG, HEADLINE_IDEAS, parseLatLng, repeatsFor, toMillis, drawCardImage, T, localize, autoIcon, serviceSuggestions, isPriceCut } from "../shared.js";
 
 const st = document.createElement("style"); st.textContent = CARD_CSS; document.head.appendChild(st);
 const $ = id => document.getElementById(id);
@@ -258,7 +258,11 @@ async function save(status) {
   if (!check(a)) return null;
   const data = { ...a, status, updatedAt: F.serverTimestamp() };
   try {
-    if (editId) await F.updateDoc(F.doc(db, "ads", editId), data);
+    if (editId) {
+      const orig = ads.find(x => x.id === editId);
+      if (orig && (orig.priceText || "").trim() !== a.priceText.trim()) { data.dropAt = F.serverTimestamp(); data.prevPrice = orig.priceText || ""; } // any price change counts as new
+      await F.updateDoc(F.doc(db, "ads", editId), data);
+    }
     else { data.createdAt = F.serverTimestamp(); const r = await F.addDoc(F.collection(db, "ads"), data); editId = r.id; }
     setStatus(status); await loadAll(); return a;
   } catch (e) { console.error(e); $("ferr").textContent = "Could not save. Check internet and Firestore rules."; return null; }
