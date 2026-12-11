@@ -42,7 +42,7 @@ service cloud.firestore {
 
     match /ads/{id} {
       allow read: if resource.data.status == 'live' || isAdmin()
-        || (signedIn() && resource.data.get('ownerUid', '') == request.auth.uid);
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
 
       allow create: if isAdmin()
         // signed-in seller (Google or phone account): max 3 ads (ids uid_1..uid_3)
@@ -64,7 +64,8 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng', 'where', 'status', 'updatedAt', 'expiresAt', 'dropAt', 'prevPrice'])
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['dropAt', 'prevPrice'])
                 || (request.resource.data.dropAt == request.time && request.resource.data.prevPrice == resource.data.priceText
-                    && request.resource.data.priceText != resource.data.priceText))
+                    && request.resource.data.priceText != resource.data.priceText
+                    && (!('dropAt' in resource.data) || request.time > resource.data.dropAt + duration.value(3, 'd'))))
             && request.resource.data.updatedAt == request.time
             && validAd(request.resource.data)
             && (request.resource.data.status in ['pending', 'paused'] || (request.resource.data.status == 'live' && trusted() && !isAnon())))
@@ -79,6 +80,14 @@ service cloud.firestore {
     match /sellers/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow write: if isAdmin();
+    }
+
+    // phone codes: a phone account registers its own 8-letter code; only admin reads them
+    match /phoneCodes/{code} {
+      allow create: if signedIn() && code.matches('[A-Za-z0-9]{8}') && request.auth.uid.matches(code + '.*')
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.createdAt == request.time;
+      allow read, delete: if isAdmin();
     }
 
     match /bulletins/{id} {

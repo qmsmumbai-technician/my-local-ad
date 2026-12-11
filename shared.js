@@ -34,7 +34,7 @@ export const T = {
   en: {
     near: "Near you", within: r => `within ${r} km`, search: "Search anything: tiffin, AC, kurti",
     adsNear: n => n === 1 ? "1 ad near you" : `${n} ads near you`, matching: n => `${n} matching`, noAdsYet: "No ads near you yet.", playing: "Playing · touch to pause", paused: "Paused",
-    call: "Call", share: "Share", report: "Report this ad", updated: d => d < 1 ? "Price updated today" : `Price updated ${d} days ago`,
+    call: "Call", share: "Share", shareMore: "See more local ads near you:", report: "Report this ad", updated: d => d < 1 ? "Price updated today" : `Price updated ${d} days ago`,
     away: d => `${d} km away`, verified: "Verified seller", noAds: "No ads for that yet near you.", loading: "Loading ads…",
     chooseLang: "Choose your language", radius: "Show ads within", back: "Back", reportTitle: "Why are you reporting this ad?",
     reasons: ["Wrong price or details", "Fake or fraud", "Number not working", "Bad content"], reportThanks: "Thanks. We'll check this ad.",
@@ -43,7 +43,7 @@ export const T = {
   hi: {
     near: "आपके पास", within: r => `${r} किमी के अंदर`, search: "कुछ भी खोजें: टिफ़िन, AC, कुर्ती",
     adsNear: n => `आपके पास ${n} विज्ञापन`, matching: n => `${n} मिले`, noAdsYet: "अभी आपके पास कोई विज्ञापन नहीं है।", playing: "चल रहा है · रोकने के लिए छुएं", paused: "रुका हुआ",
-    call: "कॉल करें", share: "शेयर करें", report: "इस विज्ञापन की शिकायत करें", updated: d => d < 1 ? "कीमत आज अपडेट हुई" : `कीमत ${d} दिन पहले अपडेट हुई`,
+    call: "कॉल करें", share: "शेयर करें", shareMore: "अपने पास के और विज्ञापन देखें:", report: "इस विज्ञापन की शिकायत करें", updated: d => d < 1 ? "कीमत आज अपडेट हुई" : `कीमत ${d} दिन पहले अपडेट हुई`,
     away: d => `${d} किमी दूर`, verified: "सत्यापित विक्रेता", noAds: "आपके पास अभी इसका कोई विज्ञापन नहीं है।", loading: "विज्ञापन लोड हो रहे हैं…",
     chooseLang: "अपनी भाषा चुनें", radius: "इतनी दूरी तक के विज्ञापन", back: "वापस", reportTitle: "शिकायत का कारण चुनें",
     reasons: ["गलत कीमत या जानकारी", "नकली या धोखा", "नंबर नहीं लग रहा", "गलत सामग्री"], reportThanks: "धन्यवाद। हम इस विज्ञापन की जांच करेंगे।",
@@ -52,7 +52,7 @@ export const T = {
   mr: {
     near: "तुमच्या जवळ", within: r => `${r} किमीच्या आत`, search: "काहीही शोधा: टिफिन, AC, कुर्ती",
     adsNear: n => `तुमच्या जवळ ${n} जाहिराती`, matching: n => `${n} सापडल्या`, noAdsYet: "अजून तुमच्या जवळ कोणतीही जाहिरात नाही.", playing: "सुरू आहे · थांबवण्यासाठी स्पर्श करा", paused: "थांबवले",
-    call: "कॉल करा", share: "शेअर करा", report: "या जाहिरातीची तक्रार करा", updated: d => d < 1 ? "किंमत आज अपडेट केली" : `किंमत ${d} दिवसांपूर्वी अपडेट केली`,
+    call: "कॉल करा", share: "शेअर करा", shareMore: "तुमच्या जवळच्या आणखी जाहिराती पहा:", report: "या जाहिरातीची तक्रार करा", updated: d => d < 1 ? "किंमत आज अपडेट केली" : `किंमत ${d} दिवसांपूर्वी अपडेट केली`,
     away: d => `${d} किमी दूर`, verified: "पडताळलेला विक्रेता", noAds: "तुमच्या जवळ अजून याची जाहिरात नाही.", loading: "जाहिराती लोड होत आहेत…",
     chooseLang: "तुमची भाषा निवडा", radius: "इतक्या अंतरातील जाहिराती", back: "मागे", reportTitle: "तक्रारीचे कारण निवडा",
     reasons: ["चुकीची किंमत किंवा माहिती", "बनावट किंवा फसवणूक", "नंबर लागत नाही", "अयोग्य मजकूर"], reportThanks: "धन्यवाद. आम्ही ही जाहिरात तपासू.",
@@ -61,7 +61,7 @@ export const T = {
   gu: {
     near: "તમારી નજીક", within: r => `${r} કિમીની અંદર`, search: "કંઈ પણ શોધો: ટિફિન, AC, કુર્તી",
     adsNear: n => `તમારી નજીક ${n} જાહેરાતો`, matching: n => `${n} મળી`, noAdsYet: "હજી તમારી નજીક કોઈ જાહેરાત નથી.", playing: "ચાલુ છે · રોકવા માટે સ્પર્શ કરો", paused: "રોકેલું",
-    call: "કૉલ કરો", share: "શેર કરો", report: "આ જાહેરાતની ફરિયાદ કરો", updated: d => d < 1 ? "કિંમત આજે અપડેટ થઈ" : `કિંમત ${d} દિવસ પહેલાં અપડેટ થઈ`,
+    call: "કૉલ કરો", share: "શેર કરો", shareMore: "તમારી નજીકની વધુ જાહેરાતો જુઓ:", report: "આ જાહેરાતની ફરિયાદ કરો", updated: d => d < 1 ? "કિંમત આજે અપડેટ થઈ" : `કિંમત ${d} દિવસ પહેલાં અપડેટ થઈ`,
     away: d => `${d} કિમી દૂર`, verified: "ચકાસાયેલ વેચનાર", noAds: "તમારી નજીક હજી આની કોઈ જાહેરાત નથી.", loading: "જાહેરાતો લોડ થઈ રહી છે…",
     chooseLang: "તમારી ભાષા પસંદ કરો", radius: "આટલા અંતર સુધીની જાહેરાતો", back: "પાછા", reportTitle: "ફરિયાદનું કારણ પસંદ કરો",
     reasons: ["ખોટી કિંમત અથવા માહિતી", "નકલી અથવા છેતરપિંડી", "નંબર લાગતો નથી", "અયોગ્ય સામગ્રી"], reportThanks: "આભાર. અમે આ જાહેરાત તપાસીશું.",
@@ -297,6 +297,7 @@ export function drawCardImage(ad) {
 // ---------- "Post your ad" screen labels ----------
 export const PT = {
   en: {
+    codeLabel: "Your phone code", codeNote: "Changed your phone or can't see your ads? Open this screen on the new phone and send us this code with your ad name on WhatsApp (9860046593). We will move your ads here.", priceHint: "Changing the price shows your ad as new again, once every 3 days.",
     phoneOnly: "Your ads are saved on this phone. To edit them later, open \"Post your ad\" on this same phone. Every change is checked by us before it goes live.",
     btn: "Post your ad", title: "Post your ad", back: "Back",
     chooseHow: "How do you want to post?",
@@ -318,6 +319,7 @@ export const PT = {
     guestLimit: "You've sent 3 ads today. Please try again tomorrow or contact us."
   },
   hi: {
+    codeLabel: "आपका फ़ोन कोड", codeNote: "फ़ोन बदला या विज्ञापन नहीं दिख रहे? नए फ़ोन पर यह स्क्रीन खोलें और यह कोड अपने विज्ञापन के नाम के साथ हमें WhatsApp (9860046593) पर भेजें। हम आपके विज्ञापन यहाँ ले आएँगे।", priceHint: "कीमत बदलने पर आपका विज्ञापन फिर से नया दिखेगा, 3 दिन में एक बार।",
     phoneOnly: "आपके विज्ञापन इसी फ़ोन में सेव हैं। बाद में बदलने के लिए इसी फ़ोन पर \"विज्ञापन डालें\" खोलें। हर बदलाव हम जांचकर चालू करेंगे।",
     btn: "विज्ञापन डालें", title: "अपना विज्ञापन डालें", back: "वापस",
     chooseHow: "आप कैसे विज्ञापन डालना चाहते हैं?",
@@ -339,6 +341,7 @@ export const PT = {
     guestLimit: "आज आप 3 विज्ञापन भेज चुके हैं। कल फिर कोशिश करें या हमसे संपर्क करें।"
   },
   mr: {
+    codeLabel: "तुमचा फोन कोड", codeNote: "फोन बदलला किंवा जाहिराती दिसत नाहीत? नवीन फोनवर ही स्क्रीन उघडा आणि हा कोड तुमच्या जाहिरातीच्या नावासह आम्हाला WhatsApp (9860046593) वर पाठवा. आम्ही तुमच्या जाहिराती इथे आणू.", priceHint: "किंमत बदलल्यावर तुमची जाहिरात पुन्हा नवीन दिसेल, 3 दिवसांतून एकदा.",
     phoneOnly: "तुमच्या जाहिराती याच फोनमध्ये सेव्ह आहेत. नंतर बदल करण्यासाठी याच फोनवर \"जाहिरात टाका\" उघडा. प्रत्येक बदल आम्ही तपासून सुरू करू.",
     btn: "जाहिरात टाका", title: "तुमची जाहिरात टाका", back: "मागे",
     chooseHow: "तुम्हाला जाहिरात कशी टाकायची आहे?",
@@ -360,6 +363,7 @@ export const PT = {
     guestLimit: "आज तुम्ही 3 जाहिराती पाठवल्या आहेत. उद्या पुन्हा प्रयत्न करा किंवा आमच्याशी संपर्क करा."
   },
   gu: {
+    codeLabel: "તમારો ફોન કોડ", codeNote: "ફોન બદલ્યો કે જાહેરાતો દેખાતી નથી? નવા ફોન પર આ સ્ક્રીન ખોલો અને આ કોડ તમારી જાહેરાતના નામ સાથે અમને WhatsApp (9860046593) પર મોકલો. અમે તમારી જાહેરાતો અહીં લાવીશું.", priceHint: "કિંમત બદલવાથી તમારી જાહેરાત ફરી નવી દેખાશે, 3 દિવસમાં એક વાર.",
     phoneOnly: "તમારી જાહેરાતો આ જ ફોનમાં સેવ છે. પછી બદલવા માટે આ જ ફોન પર \"જાહેરાત મૂકો\" ખોલો. દરેક ફેરફાર અમે તપાસીને ચાલુ કરીશું.",
     btn: "જાહેરાત મૂકો", title: "તમારી જાહેરાત મૂકો", back: "પાછા",
     chooseHow: "તમે જાહેરાત કેવી રીતે મૂકવા માંગો છો?",

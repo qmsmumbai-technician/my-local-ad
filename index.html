@@ -316,9 +316,11 @@ function act(a, what) {
   if (what === "call") { bump(a.id, "calls", 1); location.href = "tel:+91" + a.phone; }
   if (what === "wa") { bump(a.id, "whatsapps", 1); open(`https://wa.me/91${a.phone}?text=${encodeURIComponent(t.waText)}`, "_blank"); }
   if (what === "share") {
-    const lo = localize(a, lang); const text = `${a.name} · ${lo.headline} · ${lo.priceText} (${a.area})`;
-    if (navigator.share) navigator.share({ title: "My Local AD", text, url: location.origin + location.pathname }).catch(() => {});
-    else open(`https://wa.me/?text=${encodeURIComponent(text + " " + location.origin + location.pathname)}`, "_blank");
+    const lo = localize(a, lang);
+    const link = location.origin + location.pathname + "?ad=" + encodeURIComponent(a.id) + "&l=" + lang;
+    const text = `*${a.name}* · ${lo.what ? lo.what + " · " : ""}${lo.priceText} (${a.area})\n${lo.headline}\n\n${t.shareMore}`;
+    if (navigator.share) navigator.share({ title: "My Local AD", text, url: link }).catch(() => {});
+    else open(`https://wa.me/?text=${encodeURIComponent(text + " " + link)}`, "_blank");
   }
   if (what === "report") openReport(a);
 }
@@ -465,7 +467,11 @@ function getLocation() {
 }
 
 // ---------- start ----------
+const linkQ = new URLSearchParams(location.search), linkAd = linkQ.get("ad"), linkLang = linkQ.get("l");
+if (linkAd || linkLang) history.replaceState(null, "", location.pathname);
 async function start() {
+  // opened from a shared link: use the sharer's language on a first visit
+  if (!lang && linkLang && LANGS[linkLang]) { lang = linkLang; store.set("lang", lang); }
   if (!lang) { lang = "en"; needPick = true; }
   applyLang();
   track.innerHTML = `<div class="msg">${esc(T[lang].loading)}</div>`;
@@ -475,6 +481,7 @@ async function start() {
   await loadBulletins().catch(e => { console.error(e); buls = []; });
   applyLang(); render(); updateBadge();
   requestAnimationFrame(tick);
+  if (linkAd) { const a = ads.find(x => x.id === linkAd); if (a) openDetail(a); }
 }
 start();
 

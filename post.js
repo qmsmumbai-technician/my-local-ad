@@ -25,10 +25,10 @@ export async function openPost(ctx) {
     A.getRedirectResult(auth).catch(() => {});
     A.onAuthStateChanged(auth, async u => {
       // an old admin login left in the app's slot is not a seller: clear it
-      if (u && !u.isAnonymous && u.providerData.every(p => p.providerId === "password")) { await A.signOut(auth); return; }
+      if (u && !u.isAnonymous && (u.providerData || []).length && u.providerData.every(p => p.providerId === "password")) { await A.signOut(auth); return; }
       user = u || null;
       if (box().style.display === "none") return;
-      if (user) { await loadMine(); mode = goForm && !myAds.length ? "form" : "list"; goForm = false; }
+      if (user) { registerCode(); await loadMine(); mode = goForm && !myAds.length ? "form" : "list"; goForm = false; }
       else mode = "choose";
       draw();
     });
@@ -97,7 +97,7 @@ function draw() {
     <label class="pl">${esc(p.fArea)}</label><input class="pi" id="f-area" maxlength="40" value="${esc(a.area || "")}">
     <label class="pl">${esc(p.fLoc)}</label><button class="b bw" id="f-loc" type="button" style="width:100%;padding:10px 0"><i class="ti ti-current-location" aria-hidden="true"></i> ${esc(p.useLoc)}</button>
     <div class="hint2" id="locHint" style="margin-top:4px">${loc ? esc(p.locSet) + ` ✓` : ""}</div>
-    <label class="pl">${esc(p.fPrice)}</label><input class="pi" id="f-price" maxlength="50" value="${esc(a.priceText || "")}">
+    <label class="pl">${esc(p.fPrice)}</label><input class="pi" id="f-price" maxlength="50" value="${esc(a.priceText || "")}">${editing ? `<div class="hint2" style="margin-top:2px">${esc(p.priceHint)}</div>` : ""}
     <label class="pl">${esc(p.fHead)}</label><input class="pi" id="f-head" maxlength="120" value="${esc(a.headline || "")}">
     <label class="pl">${esc(WHERE_Q[C.lang] || WHERE_Q.en)}</label><select class="pi" id="f-where"><option value="">—</option>${Object.entries(WHERE).map(([k, w]) => `<option value="${k}" ${k === a.where ? "selected" : ""}>${esc(w[C.lang] || w.en)}</option>`).join("")}</select>
     <div class="ph3" style="margin-top:16px">${esc(p.preview)}</div><div id="pPrev"></div>
@@ -122,10 +122,22 @@ function draw() {
 
 function signedLine() {
   const p = P();
-  if (isAnon()) return `<div class="hint2" style="margin-top:0"><i class="ti ti-device-mobile" aria-hidden="true"></i> ${esc(p.phoneOnly)}</div>`;
+  if (isAnon()) return `<div class="hint2" style="margin-top:0"><i class="ti ti-device-mobile" aria-hidden="true"></i> ${esc(p.phoneOnly)}</div>
+    <div class="hint2" style="background:#fff;border:1px dashed #E0A060;border-radius:10px;padding:8px 10px">${esc(p.codeLabel)}: <b style="font-family:monospace;font-size:17px;letter-spacing:1px;user-select:all">${esc(phoneCode())}</b><br>${esc(p.codeNote)}</div>`;
   return `<div class="row hint2" style="margin-top:0"><span>${esc(p.signedAs)} ${esc(user ? user.email : "")}</span><button class="sb" id="pOut" style="margin-left:auto">${esc(p.signOut)}</button></div>`;
 }
 function bindSignOut() { const b = $("pOut"); if (b) b.onclick = async () => { await A.signOut(auth); user = null; mode = "choose"; draw(); }; }
+// short code for moving a phone account's ads to a new phone (admin looks it up)
+const phoneCode = () => user ? user.uid.slice(0, 8) : "";
+async function registerCode() {
+  if (!isAnon() || !C.db) return;
+  const k = "mla-code-" + user.uid;
+  try { if (localStorage.getItem(k)) return; } catch (e) {}
+  try {
+    await C.fs.setDoc(C.fs.doc(C.db, "phoneCodes", phoneCode()), { uid: user.uid, createdAt: C.fs.serverTimestamp() });
+    try { localStorage.setItem(k, "1"); } catch (e) {}
+  } catch (e) { if (e.code === "permission-denied") try { localStorage.setItem(k, "1"); } catch (e2) {} }
+}
 const trusted = () => !isAnon() && !!(sellerInfo && sellerInfo.trusted && !sellerInfo.blocked);
 
 async function signIn() {
@@ -177,13 +189,15 @@ async function submit() {
     if (editing) {
       const keepLive = editing.status === "live" && trusted();
       const status = editing.status === "paused" ? "paused" : keepLive ? "live" : "pending";
-      const extra = (editing.priceText || "").trim() !== content.priceText.trim() ? { dropAt: fs.serverTimestamp(), prevPrice: editing.priceText || "" } : {}; // any price change counts as new
+      // any price change counts as new, but the badge comes back at most once every 3 days
+      const lastDrop = toMillis(editing.dropAt), canBadge = !lastDrop || Date.now() - lastDrop > 3 * DAY;
+      const extra = canBadge && (editing.priceText || "").trim() !== content.priceText.trim() ? { dropAt: fs.serverTimestamp(), prevPrice: editing.priceText || "" } : {};
       await fs.updateDoc(fs.doc(db, "ads", editing.id), { ...content, ...extra, status, updatedAt: fs.serverTimestamp() });
       C.toast(status === "live" ? p.saved : p.sentPending);
     } else {
       const used = new Set(myAds.map(a => a.id));
       const slot = [1, 2, 3].map(i => `${user.uid}_${i}`).find(id => !used.has(id));
-      if (!slot) { err.textContent = p.limit; btn.disabled = false; return; }
+      if (!slot || myAds.length >= 3) { err.textContent = p.limit; btn.disabled = false; return; }
       const status = trusted() ? "live" : "pending";
       await fs.setDoc(fs.doc(db, "ads", slot), { ...content, status, ownerUid: user.uid, ownerEmail: user.email || "", ...(isAnon() ? { guest: true } : {}), plan: "Free", repeats: 1, verified: false, reportCount: 0,
         createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp(), expiresAt: fs.Timestamp.fromMillis(Date.now() + 30 * DAY) });
