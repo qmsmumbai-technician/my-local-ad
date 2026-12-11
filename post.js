@@ -4,7 +4,7 @@ import { PT, T, WHERE, WHERE_Q, esc, cardHtml, hasBlockedWord, toMillis, autoIco
 let C = null;          // context from index.html: { app, db, fs, lang, toast, isDemo, onClose }
 let A = null;          // firebase-auth module
 let auth = null, user = null, sellerInfo = null, myAds = [];
-let goForm = false;     // after a guest's first sign-in, open the form straight away
+let goForm = false, loadErr = "";     // after a guest's first sign-in, open the form straight away
 const isAnon = () => !!(user && user.isAnonymous);
 let mode = "choose";   // choose | list | form | guest
 let editing = null;    // ad being edited (signed-in sellers)
@@ -24,6 +24,8 @@ export async function openPost(ctx) {
     auth = A.getAuth(C.app);
     A.getRedirectResult(auth).catch(() => {});
     A.onAuthStateChanged(auth, async u => {
+      // an old admin login left in the app's slot is not a seller: clear it
+      if (u && !u.isAnonymous && u.providerData.every(p => p.providerId === "password")) { await A.signOut(auth); return; }
       user = u || null;
       if (box().style.display === "none") return;
       if (user) { await loadMine(); mode = goForm && !myAds.length ? "form" : "list"; goForm = false; }
@@ -79,7 +81,7 @@ function draw() {
     }).join("");
     shell(`${signedLine()}<div class="row" style="margin:14px 0 8px"><div class="ph3" style="margin:0">${esc(p.myAds)} (${myAds.length}/3)</div>
       <button class="b bc" id="pNew" style="margin-left:auto"><i class="ti ti-plus" aria-hidden="true"></i> ${esc(p.newAd)}</button></div>
-      <div class="perr" id="pErr"></div>${items}`);
+      <div class="perr" id="pErr">${esc(loadErr)}</div>${items}`);
     bindSignOut();
     $("pNew").onclick = () => { if (myAds.length >= 3) { $("pErr").textContent = p.limit; return; } editing = null; loc = null; mode = "form"; draw(); };
     box().querySelectorAll("[data-m]").forEach(b => b.onclick = () => mineAction(b));
@@ -147,7 +149,8 @@ async function loadMine() {
   try {
     const snap = await fs.getDocs(fs.query(fs.collection(db, "ads"), fs.where("ownerUid", "==", user.uid)));
     myAds = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => x.id.localeCompare(y.id));
-  } catch (e) { console.warn(e); myAds = []; }
+    loadErr = "";
+  } catch (e) { console.warn(e); myAds = []; loadErr = (P().err) + " (" + (e.code || "list") + ")"; }
 }
 
 function readForm() {
