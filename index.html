@@ -241,10 +241,11 @@ function render() {
   track.querySelectorAll(".ad").forEach(el => io.unobserve(el));
   track.innerHTML = ""; y = 0; track.style.transform = "translateY(0)";
   $("cnt").textContent = searching ? t.matching(list.length) : t.adsNear(list.length);
-  if (!list.length) { track.innerHTML = `<div class="msg">${esc(ads.length ? t.noAds : t.noAds)}</div>`; slots = []; autoScroll = false; return; }
+  if (!list.length) { track.innerHTML = `<div class="msg">${esc(searching ? t.noAds : t.noAdsYet)}</div>`; slots = []; autoScroll = false; return; }
   slots = makeSlots(list, searching); slotIx = 0;
   autoScroll = list.length >= 4; // a handful of ads: show them still, no endless repeat
-  if (autoScroll) fill(); else slots.forEach(() => appendNext());
+  if (autoScroll) fill();
+  else { slots = list.map(o => o.a); slotIx = 0; slots.forEach(() => appendNext()); } // few ads: show each once, no repeats
 }
 let last = performance.now();
 function tick(now) {

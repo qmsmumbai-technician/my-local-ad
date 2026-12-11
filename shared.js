@@ -22,7 +22,7 @@ export const LANGS = { en: "English", hi: "हिंदी", mr: "मराठ�
 export const T = {
   en: {
     near: "Near you", within: r => `within ${r} km`, search: "Search anything: tiffin, AC, kurti",
-    adsNear: n => `${n} ads near you`, matching: n => `${n} matching`, playing: "Playing · touch to pause", paused: "Paused",
+    adsNear: n => n === 1 ? "1 ad near you" : `${n} ads near you`, matching: n => `${n} matching`, noAdsYet: "No ads near you yet.", playing: "Playing · touch to pause", paused: "Paused",
     call: "Call", share: "Share", report: "Report this ad", updated: d => d < 1 ? "Price updated today" : `Price updated ${d} days ago`,
     away: d => `${d} km away`, verified: "Verified seller", noAds: "No ads for that yet near you.", loading: "Loading ads…",
     chooseLang: "Choose your language", radius: "Show ads within", back: "Back", reportTitle: "Why are you reporting this ad?",
@@ -31,7 +31,7 @@ export const T = {
   },
   hi: {
     near: "आपके पास", within: r => `${r} किमी के अंदर`, search: "कुछ भी खोजें: टिफ़िन, AC, कुर्ती",
-    adsNear: n => `आपके पास ${n} विज्ञापन`, matching: n => `${n} मिले`, playing: "चल रहा है · रोकने के लिए छुएं", paused: "रुका हुआ",
+    adsNear: n => `आपके पास ${n} विज्ञापन`, matching: n => `${n} मिले`, noAdsYet: "अभी आपके पास कोई विज्ञापन नहीं है।", playing: "चल रहा है · रोकने के लिए छुएं", paused: "रुका हुआ",
     call: "कॉल करें", share: "शेयर करें", report: "इस विज्ञापन की शिकायत करें", updated: d => d < 1 ? "कीमत आज अपडेट हुई" : `कीमत ${d} दिन पहले अपडेट हुई`,
     away: d => `${d} किमी दूर`, verified: "सत्यापित विक्रेता", noAds: "आपके पास अभी इसका कोई विज्ञापन नहीं है।", loading: "विज्ञापन लोड हो रहे हैं…",
     chooseLang: "अपनी भाषा चुनें", radius: "इतनी दूरी तक के विज्ञापन", back: "वापस", reportTitle: "शिकायत का कारण चुनें",
@@ -40,7 +40,7 @@ export const T = {
   },
   mr: {
     near: "तुमच्या जवळ", within: r => `${r} किमीच्या आत`, search: "काहीही शोधा: टिफिन, AC, कुर्ती",
-    adsNear: n => `तुमच्या जवळ ${n} जाहिराती`, matching: n => `${n} सापडल्या`, playing: "सुरू आहे · थांबवण्यासाठी स्पर्श करा", paused: "थांबवले",
+    adsNear: n => `तुमच्या जवळ ${n} जाहिराती`, matching: n => `${n} सापडल्या`, noAdsYet: "अजून तुमच्या जवळ कोणतीही जाहिरात नाही.", playing: "सुरू आहे · थांबवण्यासाठी स्पर्श करा", paused: "थांबवले",
     call: "कॉल करा", share: "शेअर करा", report: "या जाहिरातीची तक्रार करा", updated: d => d < 1 ? "किंमत आज अपडेट केली" : `किंमत ${d} दिवसांपूर्वी अपडेट केली`,
     away: d => `${d} किमी दूर`, verified: "पडताळलेला विक्रेता", noAds: "तुमच्या जवळ अजून याची जाहिरात नाही.", loading: "जाहिराती लोड होत आहेत…",
     chooseLang: "तुमची भाषा निवडा", radius: "इतक्या अंतरातील जाहिराती", back: "मागे", reportTitle: "तक्रारीचे कारण निवडा",
@@ -49,7 +49,7 @@ export const T = {
   },
   gu: {
     near: "તમારી નજીક", within: r => `${r} કિમીની અંદર`, search: "કંઈ પણ શોધો: ટિફિન, AC, કુર્તી",
-    adsNear: n => `તમારી નજીક ${n} જાહેરાતો`, matching: n => `${n} મળી`, playing: "ચાલુ છે · રોકવા માટે સ્પર્શ કરો", paused: "રોકેલું",
+    adsNear: n => `તમારી નજીક ${n} જાહેરાતો`, matching: n => `${n} મળી`, noAdsYet: "હજી તમારી નજીક કોઈ જાહેરાત નથી.", playing: "ચાલુ છે · રોકવા માટે સ્પર્શ કરો", paused: "રોકેલું",
     call: "કૉલ કરો", share: "શેર કરો", report: "આ જાહેરાતની ફરિયાદ કરો", updated: d => d < 1 ? "કિંમત આજે અપડેટ થઈ" : `કિંમત ${d} દિવસ પહેલાં અપડેટ થઈ`,
     away: d => `${d} કિમી દૂર`, verified: "ચકાસાયેલ વેચનાર", noAds: "તમારી નજીક હજી આની કોઈ જાહેરાત નથી.", loading: "જાહેરાતો લોડ થઈ રહી છે…",
     chooseLang: "તમારી ભાષા પસંદ કરો", radius: "આટલા અંતર સુધીની જાહેરાતો", back: "પાછા", reportTitle: "ફરિયાદનું કારણ પસંદ કરો",
@@ -207,7 +207,7 @@ export const CARD_CSS = `
 .ad{background:#fff;border-radius:12px;overflow:hidden;border:1px solid #F3D9BF;margin:0 10px 10px;cursor:pointer}
 .hd{background:#F28C28;color:#3A1A00;padding:7px 12px;display:flex;align-items:center;gap:8px}
 .ic{width:30px;height:30px;border-radius:8px;background:#fff;color:#C2410C;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
-.hdt{min-width:0;flex:1}.nm{font-size:16px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdt{min-width:0;flex:1}.nm{font-size:16px;font-weight:600;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .wt{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#fff;color:#9A3412;font-weight:600;white-space:nowrap;flex:none}
 .bd{padding:8px 12px 10px;display:flex;align-items:flex-end;gap:10px}.bl{flex:1;min-width:0}
