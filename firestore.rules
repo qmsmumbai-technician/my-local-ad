@@ -22,6 +22,7 @@ service cloud.firestore {
         && d.icon is string && d.icon.size() <= 40
         && d.lang in ['en', 'hi', 'mr', 'gu']
         && d.phone is string && d.phone.matches('[0-9]{10}')
+        && d.get('where', '') in ['', 'home', 'visit', 'shop']
         && d.lat is number && d.lng is number
         && d.expiresAt is timestamp && d.expiresAt <= request.time + duration.value(31, 'd');
     }
@@ -46,14 +47,14 @@ service cloud.firestore {
         // signed-in seller: max 3 ads (ids uid_1..uid_3); first ads wait, trusted sellers go live
         || (signedIn() && notBlocked()
             && id in [request.auth.uid + '_1', request.auth.uid + '_2', request.auth.uid + '_3']
-            && request.resource.data.keys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng',
+            && request.resource.data.keys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng', 'where',
                  'status', 'ownerUid', 'ownerEmail', 'plan', 'repeats', 'verified', 'reportCount', 'createdAt', 'updatedAt', 'expiresAt'])
             && request.resource.data.ownerUid == request.auth.uid
             && request.resource.data.ownerEmail == request.auth.token.get('email', '')
             && newAdBasics(request.resource.data) && validAd(request.resource.data)
             && (request.resource.data.status == 'pending' || (request.resource.data.status == 'live' && trusted())))
         // guest (no account): always waits for admin approval
-        || (request.resource.data.keys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng',
+        || (request.resource.data.keys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng', 'where',
                  'status', 'guest', 'plan', 'repeats', 'verified', 'reportCount', 'createdAt', 'updatedAt', 'expiresAt'])
             && request.resource.data.status == 'pending' && request.resource.data.guest == true
             && newAdBasics(request.resource.data) && validAd(request.resource.data));
@@ -61,7 +62,7 @@ service cloud.firestore {
       allow update: if isAdmin()
         // owner edits own ad; untrusted edits go back to pending
         || (signedIn() && notBlocked() && resource.data.get('ownerUid', '') == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng', 'status', 'updatedAt', 'expiresAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng', 'where', 'status', 'updatedAt', 'expiresAt'])
             && request.resource.data.updatedAt == request.time
             && validAd(request.resource.data)
             && (request.resource.data.status in ['pending', 'paused'] || (request.resource.data.status == 'live' && trusted())))

@@ -13,8 +13,19 @@ export const ICONS = [
   ["ti-tool", "Repair"], ["ti-device-mobile", "Mobile repair"], ["ti-device-laptop", "Computer"],
   ["ti-school", "Classes / tuition"], ["ti-yoga", "Yoga / fitness"], ["ti-car", "Car / driver"],
   ["ti-truck", "Transport"], ["ti-home", "Property / rent"], ["ti-paint", "Painter"],
-  ["ti-hammer", "Carpenter"], ["ti-stethoscope", "Clinic"], ["ti-paw", "Pets"], ["ti-camera", "Photographer"]
+  ["ti-hammer", "Carpenter"], ["ti-stethoscope", "Clinic"], ["ti-first-aid-kit", "Doctor"], ["ti-paw", "Pets"], ["ti-camera", "Photographer"],
+  ["ti-baby-carriage", "Baby care"], ["ti-spray", "Cleaning / maid"], ["ti-chef-hat", "Cook"], ["ti-wash-machine", "Laundry"],
+  ["ti-barbell", "Gym"], ["ti-confetti", "Event / decoration"], ["ti-truck-delivery", "Grocery delivery"]
 ];
+
+// Where the service happens (small tag on the card)
+export const WHERE = {
+  home: { icon: "ti-home", en: "From home", hi: "घर से", mr: "घरून", gu: "ઘરેથી" },
+  visit: { icon: "ti-motorbike", en: "At your home", hi: "आपके घर पर", mr: "तुमच्या घरी", gu: "તમારા ઘરે" },
+  shop: { icon: "ti-building-store", en: "At shop", hi: "दुकान पर", mr: "दुकानात", gu: "દુકાને" }
+};
+export const WHERE_Q = { en: "Where is the service?", hi: "सेवा कहाँ मिलती है?", mr: "सेवा कुठे मिळते?", gu: "સેવા ક્યાં મળે છે?" };
+export function whereLabel(w, lang) { return WHERE[w] ? (WHERE[w][lang] || WHERE[w].en) : ""; }
 
 export const LANGS = { en: "English", hi: "हिंदी", mr: "मराठी", gu: "ગુજરાતી" };
 
@@ -135,6 +146,7 @@ export function localize(ad, lang) {
 // All text of an ad in every language (used by search)
 export function searchText(ad) {
   const parts = [ad.name, ad.what, ad.headline, ad.keywords, ad.area, ad.priceText];
+  if (WHERE[ad.where]) parts.push(WHERE[ad.where].en, WHERE[ad.where].hi, WHERE[ad.where].mr, WHERE[ad.where].gu);
   if (ad.tr) for (const k of Object.keys(ad.tr)) parts.push(ad.tr[k].what, ad.tr[k].headline);
   return parts.filter(Boolean).join(" ").toLowerCase();
 }
@@ -195,7 +207,7 @@ export function cardHtml(ad0, distKm, t) {
   const tag = esc(ad.area) + (distKm != null ? ` · ${fmtKm(distKm)} ${esc(t.km || "km")}` : "");
   return `<div class="ad" data-id="${esc(ad.id)}">
   <div class="hd"><div class="ic"><i class="ti ${esc(ad.icon || "ti-building-store")}" aria-hidden="true"></i></div>
-    <div class="hdt"><div class="nm">${esc(ad.name)}</div><div class="wt">${esc(ad.what)}</div></div>
+    <div class="hdt"><div class="nm">${esc(ad.name)}</div><div class="wt">${esc(ad.what)}${WHERE[ad.where] ? `${ad.what ? " · " : ""}<span class="wh"><i class="ti ${WHERE[ad.where].icon}" aria-hidden="true"></i> ${esc(whereLabel(ad.where, t.code || "en"))}</span>` : ""}</div></div>
     <span class="tag">${tag}</span></div>
   <div class="bd"><div class="bl"><div class="hl">${esc(ad.headline)}</div><div class="pr">${esc(ad.priceText)}</div></div>
     <div class="bt"><button class="b bc" data-act="call"><i class="ti ti-phone" aria-hidden="true"></i> ${esc(t.call)}</button>
@@ -209,6 +221,7 @@ export const CARD_CSS = `
 .ic{width:30px;height:30px;border-radius:8px;background:#fff;color:#C2410C;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
 .hdt{min-width:0;flex:1}.nm{font-size:16px;font-weight:600;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .wt{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wh{font-weight:700}
 .tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#fff;color:#9A3412;font-weight:600;white-space:nowrap;flex:none}
 .bd{padding:8px 12px 10px;display:flex;align-items:flex-end;gap:10px}.bl{flex:1;min-width:0}
 .hl{font-size:14px;color:#2B1A0A;line-height:1.35}.pr{font-size:22px;font-weight:700;color:#C2410C;line-height:1.2;margin-top:4px;word-break:break-word}
@@ -266,7 +279,7 @@ export const PT = {
     google: "Sign in with Google", googleNote: "You can edit your own ads later. After your first ad is approved, new ads go live at once.",
     guest: "Post without account", guestNote: "We check every ad and make it live. To change it later, call or WhatsApp us.",
     myAds: "My ads", newAd: "New ad", signedAs: "Signed in as", signOut: "Sign out",
-    fName: "Shop name or your name *", fWhat: "What you do (short)", fPhone: "Your mobile number *", fArea: "Area name *",
+    fName: "Shop name or your name *", fWhat: "What you do (type or pick from the list)", fPhone: "Your mobile number *", fArea: "Area name *",
     fLoc: "Shop location *", useLoc: "Use my location", locSet: "Location set", locFail: "Couldn't get location. Allow location and try again.",
     fPrice: "Price * (e.g. ₹349 each, Starting ₹500, Call for price)", fHead: "Headline * (one line about your offer)",
     fKw: "Search words (optional, e.g. tiffin, dabba)", fIcon: "Icon", preview: "Preview", submit: "Post ad", save: "Save changes",
@@ -286,7 +299,7 @@ export const PT = {
     google: "Google से साइन इन करें", googleNote: "आप बाद में अपना विज्ञापन खुद बदल सकेंगे। पहला विज्ञापन मंज़ूर होने के बाद नए विज्ञापन तुरंत चालू होंगे।",
     guest: "बिना अकाउंट के डालें", guestNote: "हम हर विज्ञापन जांचकर चालू करेंगे। बाद में बदलने के लिए हमें कॉल या WhatsApp करें।",
     myAds: "मेरे विज्ञापन", newAd: "नया विज्ञापन", signedAs: "साइन इन:", signOut: "साइन आउट",
-    fName: "दुकान का नाम या आपका नाम *", fWhat: "आप क्या करते हैं (छोटा)", fPhone: "आपका मोबाइल नंबर *", fArea: "इलाके का नाम *",
+    fName: "दुकान का नाम या आपका नाम *", fWhat: "आप क्या करते हैं (लिखें या सूची से चुनें)", fPhone: "आपका मोबाइल नंबर *", fArea: "इलाके का नाम *",
     fLoc: "दुकान की लोकेशन *", useLoc: "मेरी लोकेशन लें", locSet: "लोकेशन सेट हो गई", locFail: "लोकेशन नहीं मिली। लोकेशन की अनुमति दें और फिर कोशिश करें।",
     fPrice: "कीमत * (जैसे ₹349 प्रति पीस, शुरुआती ₹500, कीमत के लिए कॉल करें)", fHead: "हेडलाइन * (आपके ऑफ़र के बारे में एक लाइन)",
     fKw: "खोज शब्द (वैकल्पिक, जैसे टिफ़िन, डब्बा)", fIcon: "आइकन", preview: "झलक", submit: "विज्ञापन डालें", save: "बदलाव सेव करें",
@@ -306,7 +319,7 @@ export const PT = {
     google: "Google ने साइन इन करा", googleNote: "नंतर तुमची जाहिरात तुम्ही स्वतः बदलू शकाल. पहिली जाहिरात मंजूर झाल्यावर नवीन जाहिराती लगेच सुरू होतील.",
     guest: "अकाउंटशिवाय टाका", guestNote: "आम्ही प्रत्येक जाहिरात तपासून सुरू करू. नंतर बदल करण्यासाठी आम्हाला कॉल किंवा WhatsApp करा.",
     myAds: "माझ्या जाहिराती", newAd: "नवीन जाहिरात", signedAs: "साइन इन:", signOut: "साइन आउट",
-    fName: "दुकानाचे नाव किंवा तुमचे नाव *", fWhat: "तुम्ही काय करता (थोडक्यात)", fPhone: "तुमचा मोबाइल नंबर *", fArea: "परिसराचे नाव *",
+    fName: "दुकानाचे नाव किंवा तुमचे नाव *", fWhat: "तुम्ही काय करता (लिहा किंवा यादीतून निवडा)", fPhone: "तुमचा मोबाइल नंबर *", fArea: "परिसराचे नाव *",
     fLoc: "दुकानाचे लोकेशन *", useLoc: "माझे लोकेशन घ्या", locSet: "लोकेशन सेट झाले", locFail: "लोकेशन मिळाले नाही. परवानगी द्या आणि पुन्हा प्रयत्न करा.",
     fPrice: "किंमत * (उदा. ₹349 प्रति नग, सुरुवात ₹500, किमतीसाठी कॉल करा)", fHead: "हेडलाइन * (तुमच्या ऑफरबद्दल एक ओळ)",
     fKw: "शोध शब्द (ऐच्छिक, उदा. डबा, टिफिन)", fIcon: "आयकॉन", preview: "पूर्वावलोकन", submit: "जाहिरात टाका", save: "बदल सेव्ह करा",
@@ -326,7 +339,7 @@ export const PT = {
     google: "Google થી સાઇન ઇન કરો", googleNote: "પછીથી તમે તમારી જાહેરાત જાતે બદલી શકશો. પહેલી જાહેરાત મંજૂર થયા પછી નવી જાહેરાતો તરત ચાલુ થશે.",
     guest: "એકાઉન્ટ વગર મૂકો", guestNote: "અમે દરેક જાહેરાત તપાસીને ચાલુ કરીશું. પછી બદલવા માટે અમને કૉલ કે WhatsApp કરો.",
     myAds: "મારી જાહેરાતો", newAd: "નવી જાહેરાત", signedAs: "સાઇન ઇન:", signOut: "સાઇન આઉટ",
-    fName: "દુકાનનું નામ અથવા તમારું નામ *", fWhat: "તમે શું કરો છો (ટૂંકમાં)", fPhone: "તમારો મોબાઇલ નંબર *", fArea: "વિસ્તારનું નામ *",
+    fName: "દુકાનનું નામ અથવા તમારું નામ *", fWhat: "તમે શું કરો છો (લખો અથવા યાદીમાંથી પસંદ કરો)", fPhone: "તમારો મોબાઇલ નંબર *", fArea: "વિસ્તારનું નામ *",
     fLoc: "દુકાનનું લોકેશન *", useLoc: "મારું લોકેશન લો", locSet: "લોકેશન સેટ થયું", locFail: "લોકેશન મળ્યું નહીં. મંજૂરી આપો અને ફરી પ્રયત્ન કરો.",
     fPrice: "કિંમત * (દા.ત. ₹349 દરેક, શરૂઆત ₹500, કિંમત માટે કૉલ કરો)", fHead: "હેડલાઇન * (તમારી ઓફર વિશે એક લાઇન)",
     fKw: "શોધ શબ્દો (વૈકલ્પિક, દા.ત. ટિફિન)", fIcon: "આઇકન", preview: "પૂર્વાવલોકન", submit: "જાહેરાત મૂકો", save: "ફેરફાર સેવ કરો",
@@ -348,4 +361,61 @@ export const BLOCKED_WORDS = ["satta", "matka", "betting", "casino", "gambling",
 export function hasBlockedWord(text) {
   const t = String(text || "").toLowerCase();
   return BLOCKED_WORDS.some(w => t.includes(w));
+}
+
+// ---------- Services: suggestions for "What you do" + automatic icon ----------
+// [icon, English, Hindi, Marathi, Gujarati, match words]
+export const SERVICES = [
+  ["ti-baby-carriage", "Baby sitting / baby care", "बच्चों की देखभाल", "बाळाची काळजी", "બાળકની સંભાળ", "baby babysit nanny aaya creche daycare आया बच्चे बाळ બાળક"],
+  ["ti-chef-hat", "Cook", "कुक / खाना बनाने वाली", "स्वयंपाकी", "રસોઈયા", "cook chef rasoi स्वयंपाक રસોઈ"],
+  ["ti-spray", "Cleaning / maid", "सफ़ाई / कामवाली बाई", "साफसफाई / मोलकरीण", "સફાઈ / કામવાળી", "maid cleaning clean bai kaamwali safai सफ़ाई सफाई मोलकरीण કામવાળી"],
+  ["ti-wash-machine", "Laundry / ironing", "कपड़े धुलाई / प्रेस", "लॉन्ड्री / इस्त्री", "લોન્ડ્રી / ઇસ્ત્રી", "laundry iron ironing press dhobi धोबी इस्त्री ઇસ્ત્રી"],
+  ["ti-needle-thread", "Tailor", "दर्जी", "शिंपी", "દરજી", "tailor stitch silai blouse fall pico सिलाई दर्जी शिंपी દરજી"],
+  ["ti-tools-kitchen-2", "Tiffin service", "टिफ़िन सेवा", "डबा सेवा", "ટિફિન સેવા", "tiffin dabba meal khana food snacks टिफ़िन टिफिन डबा खाना जेवण ટિફિન ભોજન"],
+  ["ti-cake", "Home bakery / cakes", "होम बेकरी / केक", "होम बेकरी / केक", "હોમ બેકરી / કેક", "cake bakery biscuit sweets mithai केक मिठाई કેક"],
+  ["ti-apple", "Fruits & vegetables", "फल और सब्ज़ी", "फळे आणि भाजी", "ફળ અને શાક", "fruit vegetable sabzi sabji mango hapus फल सब्ज़ी सब्जी भाजी आंबा आम ફળ શાક"],
+  ["ti-shopping-cart", "Grocery store", "किराना", "किराणा", "કરિયાણું", "grocery kirana ration किराना किराणा કરિયાણું"],
+  ["ti-shirt", "Clothes / boutique", "कपड़े / बुटीक", "कपडे / बुटीक", "કપડાં / બુટિક", "clothes kurti saree dress boutique garment कपड़े कुर्ती साड़ी कपडे साडी કપડાં"],
+  ["ti-brush", "Beauty parlour / mehendi", "ब्यूटी पार्लर / मेहंदी", "ब्युटी पार्लर / मेहंदी", "બ્યુટી પાર્લર / મહેંદી", "beauty parlour parlor mehendi mehndi makeup bridal मेहंदी पार्लर મહેંદી"],
+  ["ti-scissors", "Salon / barber", "सैलून / नाई", "सलून / न्हावी", "સલૂન / વાળંદ", "salon barber haircut nai नाई न्हावी વાળંદ"],
+  ["ti-bolt", "Electrician", "इलेक्ट्रीशियन", "इलेक्ट्रिशियन", "ઇલેક્ટ્રિશિયન", "electric electrician wiring inverter बिजली वायरिंग वीज"],
+  ["ti-droplet", "Plumber / RO", "प्लंबर / RO", "प्लंबर / RO", "પ્લમ્બર / RO", "plumber plumbing ro purifier tap pipe नल प्लंबर પ્લમ્બર"],
+  ["ti-air-conditioning", "AC / fridge repair", "AC / फ्रिज रिपेयर", "AC / फ्रिज दुरुस्ती", "AC / ફ્રિજ રિપેર", "ac a.c. cooling fridge refrigerator"],
+  ["ti-device-mobile", "Mobile repair / shop", "मोबाइल रिपेयर / दुकान", "मोबाइल दुरुस्ती / दुकान", "મોબાઇલ રિપેર / દુકાન", "mobile phone recharge मोबाइल મોબાઇલ"],
+  ["ti-device-laptop", "Computer / laptop", "कंप्यूटर / लैपटॉप", "संगणक / लॅपटॉप", "કમ્પ્યુટર / લેપટોપ", "computer laptop printer cyber कंप्यूटर"],
+  ["ti-school", "Tuition / classes", "ट्यूशन / क्लास", "शिकवणी / क्लास", "ટ્યુશન / ક્લાસ", "tuition class classes coaching teacher ट्यूशन क्लास शिकवणी ટ્યુશન"],
+  ["ti-yoga", "Yoga", "योग", "योग", "યોગ", "yoga meditation योग યોગ"],
+  ["ti-barbell", "Gym / fitness", "जिम / फिटनेस", "जिम / फिटनेस", "જીમ / ફિટનેસ", "gym fitness zumba जिम જીમ"],
+  ["ti-car", "Driver / car", "ड्राइवर / कार", "ड्रायव्हर / कार", "ડ્રાઇવર / કાર", "driver car taxi cab chauffeur ड्राइवर ड्रायव्हर ડ્રાઇવર"],
+  ["ti-truck", "Transport / tempo", "ट्रांसपोर्ट / टेम्पो", "वाहतूक / टेम्पो", "ટ્રાન્સપોર્ટ / ટેમ્પો", "tempo transport shifting packers movers टेम्पो ટેમ્પો"],
+  ["ti-home", "Property / rent", "प्रॉपर्टी / किराया", "मालमत्ता / भाडे", "પ્રોપર્ટી / ભાડું", "rent flat room property kiraya broker किराया भाडे ભાડું"],
+  ["ti-paint", "Painter", "पेंटर", "पेंटर", "પેઇન્ટર", "painter painting paint पेंटर रंग"],
+  ["ti-hammer", "Carpenter", "बढ़ई", "सुतार", "સુથાર", "carpenter furniture wood बढ़ई सुतार સુથાર"],
+  ["ti-stethoscope", "Clinic", "क्लिनिक", "दवाखाना", "ક્લિનિક", "clinic hospital dispensary दवाखाना ક્લિનિક"],
+  ["ti-first-aid-kit", "Doctor / nurse", "डॉक्टर / नर्स", "डॉक्टर / नर्स", "ડૉક્ટર / નર્સ", "doctor nurse physio डॉक्टर ડૉક્ટર"],
+  ["ti-paw", "Pets", "पालतू जानवर", "पाळीव प्राणी", "પાલતુ પ્રાણી", "pet dog cat कुत्ता"],
+  ["ti-camera", "Photographer", "फ़ोटोग्राफ़र", "फोटोग्राफर", "ફોટોગ્રાફર", "photo photographer video फोटो ફોટો"],
+  ["ti-confetti", "Event / decoration", "इवेंट / सजावट", "कार्यक्रम / सजावट", "ઇવેન્ટ / ડેકોરેશન", "event decoration party wedding catering सजावट डेकोरेशन"],
+  ["ti-truck-delivery", "Delivery", "डिलीवरी", "डिलिव्हरी", "ડિલિવરી", "delivery courier डिलीवरी"],
+  ["ti-tool", "Repair work", "रिपेयर का काम", "दुरुस्तीचे काम", "રિપેરનું કામ", "repair मरम्मत दुरुस्ती"]
+];
+const SV_IX = { en: 1, hi: 2, mr: 3, gu: 4 };
+export function serviceSuggestions(lang) {
+  const ix = SV_IX[lang] || 1;
+  const seen = new Set(), out = [];
+  for (const s of SERVICES) for (const v of [s[ix], s[1]]) if (!seen.has(v)) { seen.add(v); out.push(v); }
+  return out;
+}
+// Picks an icon from what the seller wrote; general shop icon if nothing matches
+export function autoIcon(...texts) {
+  const t = " " + texts.filter(Boolean).join(" ").toLowerCase() + " ";
+  for (const s of SERVICES) {
+    const words = [s[1], s[2], s[3], s[4]].map(x => x.toLowerCase()).concat(s[5].toLowerCase().split(/\s+/));
+    if (words.some(w => {
+      if (!w || w.length < 2) return false;
+      if (/^[a-z0-9 .\/&-]+$/.test(w)) return new RegExp("(^|[^a-z])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (w.length <= 3 ? "(?![a-z])" : ""), "i").test(t); // English: match word starts only
+      return t.includes(w);
+    })) return s[0];
+  }
+  return "ti-building-store";
 }

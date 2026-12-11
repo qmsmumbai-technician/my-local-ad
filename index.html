@@ -104,7 +104,7 @@ header{background:#F28C28;color:#3A1A00;padding:12px 14px;padding-top:calc(12px 
 
 <script type="module">
 import { firebaseConfig, isDemo } from "./firebase-config.js";
-import { T, LANGS, esc, cardHtml, CARD_CSS, km, fmtKm, repeatsFor, toMillis, localize, searchText, localizeBul, bulSearchText, PT } from "./shared.js";
+import { WHERE, whereLabel, T, LANGS, esc, cardHtml, CARD_CSS, km, fmtKm, repeatsFor, toMillis, localize, searchText, localizeBul, bulSearchText, PT } from "./shared.js";
 
 const st = document.createElement("style"); st.textContent = CARD_CSS; document.head.appendChild(st);
 const $ = id => document.getElementById(id);
@@ -324,6 +324,7 @@ function openDetail(a0) {
     <div style="font-size:17px;line-height:1.45">${esc(a.headline)}</div>
     <div class="pr" style="font-size:30px;margin-top:10px">${esc(a.priceText)}</div>
     <div class="small">
+      ${WHERE[a.where] ? `<div><i class="ti ${WHERE[a.where].icon}" aria-hidden="true"></i> ${esc(whereLabel(a.where, lang))}</div>` : ""}
       <div><i class="ti ti-map-pin" aria-hidden="true"></i> ${esc(a.area)}${d != null ? " · " + esc(t.away(fmtKm(d))) : ""}</div>
       ${days != null ? `<div><i class="ti ti-clock" aria-hidden="true"></i> ${esc(t.updated(days))}</div>` : ""}
       ${a.verified ? `<div style="color:#3B6D11"><i class="ti ti-rosette-discount-check" aria-hidden="true"></i> ${esc(t.verified)}</div>` : ""}

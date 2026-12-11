@@ -1,5 +1,5 @@
 // My Local AD - "Post your ad" screen (sellers post themselves)
-import { PT, T, ICONS, esc, cardHtml, hasBlockedWord, toMillis } from "./shared.js";
+import { PT, T, WHERE, WHERE_Q, esc, cardHtml, hasBlockedWord, toMillis, serviceSuggestions, autoIcon } from "./shared.js";
 
 let C = null;          // context from index.html: { app, db, fs, lang, toast, isDemo, onClose }
 let A = null;          // firebase-auth module
@@ -84,10 +84,10 @@ function draw() {
   // form (signed-in) or guest form
   const a = editing || {};
   if (editing && !loc && typeof a.lat === "number") loc = { lat: a.lat, lng: a.lng };
-  const icons = ICONS.map(([k, v]) => `<option value="${k}" ${k === (a.icon || "ti-building-store") ? "selected" : ""}>${esc(v)}</option>`).join("");
   shell(`${user ? signedLine() : `<div class="hint2" style="margin-top:0">${esc(p.guestNote)}</div>`}
     <label class="pl">${esc(p.fName)}</label><input class="pi" id="f-name" maxlength="60" value="${esc(a.name || "")}">
-    <label class="pl">${esc(p.fWhat)}</label><input class="pi" id="f-what" maxlength="60" value="${esc(a.what || "")}">
+    <label class="pl">${esc(p.fWhat)}</label><input class="pi" id="f-what" maxlength="60" list="svcList" autocomplete="off" value="${esc(a.what || "")}">
+    <datalist id="svcList">${serviceSuggestions(C.lang).map(x => `<option value="${esc(x)}"></option>`).join("")}</datalist>
     <label class="pl">${esc(p.fPhone)}</label><input class="pi" id="f-phone" inputmode="numeric" maxlength="10" value="${esc(a.phone || "")}">
     <label class="pl">${esc(p.fArea)}</label><input class="pi" id="f-area" maxlength="40" value="${esc(a.area || "")}">
     <label class="pl">${esc(p.fLoc)}</label><button class="b bw" id="f-loc" type="button" style="width:100%;padding:10px 0"><i class="ti ti-current-location" aria-hidden="true"></i> ${esc(p.useLoc)}</button>
@@ -95,7 +95,7 @@ function draw() {
     <label class="pl">${esc(p.fPrice)}</label><input class="pi" id="f-price" maxlength="50" value="${esc(a.priceText || "")}">
     <label class="pl">${esc(p.fHead)}</label><input class="pi" id="f-head" maxlength="120" value="${esc(a.headline || "")}">
     <label class="pl">${esc(p.fKw)}</label><input class="pi" id="f-kw" maxlength="150" value="${esc(a.keywords || "")}">
-    <label class="pl">${esc(p.fIcon)}</label><select class="pi" id="f-icon">${icons}</select>
+    <label class="pl">${esc(WHERE_Q[C.lang] || WHERE_Q.en)}</label><select class="pi" id="f-where"><option value="">—</option>${Object.entries(WHERE).map(([k, w]) => `<option value="${k}" ${k === a.where ? "selected" : ""}>${esc(w[C.lang] || w.en)}</option>`).join("")}</select>
     <div class="ph3" style="margin-top:16px">${esc(p.preview)}</div><div id="pPrev"></div>
     <div class="perr" id="pErr"></div>
     <button class="b bc" id="pSubmit" style="width:100%;padding:13px 0;font-size:16px;margin-top:8px">${esc(editing ? p.save : p.submit)}</button>`);
@@ -105,7 +105,7 @@ function draw() {
     $("pPrev").innerHTML = cardHtml({ ...d, id: "pv", name: d.name || "…", headline: d.headline || "…", priceText: d.priceText || "…", area: d.area || "…" }, null, T[C.lang]);
   };
   box().querySelectorAll(".pi").forEach(el => el.addEventListener("input", prev));
-  $("f-icon").addEventListener("change", prev);
+  $("f-where").addEventListener("change", prev);
   $("f-loc").onclick = () => {
     $("locHint").textContent = "…";
     if (!navigator.geolocation) { $("locHint").textContent = p.locFail; return; }
@@ -150,7 +150,7 @@ async function loadMine() {
 function readForm() {
   const v = id => ($(id) ? $(id).value.trim() : "");
   return { name: v("f-name"), what: v("f-what"), phone: v("f-phone").replace(/\D/g, "").slice(-10), area: v("f-area"),
-    priceText: v("f-price"), headline: v("f-head"), keywords: v("f-kw"), icon: $("f-icon") ? $("f-icon").value : "ti-building-store" };
+    priceText: v("f-price"), headline: v("f-head"), keywords: v("f-kw"), icon: autoIcon(v("f-what"), v("f-head"), v("f-name"), v("f-kw")), where: $("f-where") ? $("f-where").value : "" };
 }
 
 async function submit() {
