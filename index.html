@@ -246,13 +246,15 @@ function fill() {
   let guard = 0;
   if (!autoScroll) return;
   while (track.scrollHeight - y < vp.clientHeight * 2 && guard++ < 60) if (!appendNext()) break;
-  // remove cards that went off the top
-  while (track.children.length > 1) {
-    const second = track.children[1];
-    if (second.offsetTop > y) break;
-    const shift = second.offsetTop;
+  // keep the last 15 cards above the screen so customers can scroll back; remove older ones
+  const KEEP = 15;
+  while (track.children.length > KEEP + 1) {
+    const keepFrom = track.children[1];
+    const above = [...track.children].filter(c => c.offsetTop + c.offsetHeight <= y).length;
+    if (above <= KEEP) break;
+    const shift = keepFrom.offsetTop;
     io.unobserve(track.children[0]); track.children[0].remove();
-    y -= shift;
+    y -= shift; if (drag) drag.yy -= shift;
   }
 }
 function render() {
@@ -262,9 +264,10 @@ function render() {
   track.querySelectorAll(".ad").forEach(el => io.unobserve(el));
   track.innerHTML = ""; y = 0; track.style.transform = "translateY(0)";
   $("cnt").textContent = searching ? t.matching(list.length) : t.adsNear(list.length);
-  if (!list.length) { track.innerHTML = `<div class="msg">${esc(searching ? t.noAds : t.noAdsYet)}</div>`; slots = []; autoScroll = false; return; }
+  if (!list.length) { vp.style.overflowY = "auto"; vp.style.touchAction = "pan-y"; track.innerHTML = `<div class="msg">${esc(searching ? t.noAds : t.noAdsYet)}</div>`; slots = []; autoScroll = false; return; }
   slots = makeSlots(list, searching); slotIx = 0;
   autoScroll = list.length >= 4; // a handful of ads: show them still, no endless repeat
+  vp.style.overflowY = autoScroll ? "hidden" : "auto"; vp.style.touchAction = autoScroll ? "none" : "pan-y"; vp.scrollTop = 0;
   if (autoScroll) fill();
   else { slots = list.map(o => o.a); slotIx = 0; slots.forEach(() => appendNext()); } // few ads: show each once, no repeats
 }
@@ -282,7 +285,7 @@ function tick(now) {
 
 // touch: pause, drag to scroll, tap to open
 let drag = null;
-vp.addEventListener("pointerdown", e => { pausedUntil = performance.now() + 5000; drag = { y0: e.clientY, yy: y, moved: false }; });
+vp.addEventListener("pointerdown", e => { pausedUntil = performance.now() + 5000; drag = { y0: e.clientY, yy: y, moved: false }; if (autoScroll) try { vp.setPointerCapture(e.pointerId); } catch {} });
 vp.addEventListener("pointermove", e => {
   if (!drag) return; const dy = e.clientY - drag.y0;
   if (Math.abs(dy) > 8) drag.moved = true;
@@ -290,9 +293,10 @@ vp.addEventListener("pointermove", e => {
 });
 vp.addEventListener("pointerup", e => {
   const d = drag; drag = null; if (!d || d.moved) return;
-  const card = e.target.closest(".ad"); if (!card) return;
+  const hit = document.elementFromPoint(e.clientX, e.clientY) || e.target;
+  const card = hit.closest(".ad"); if (!card) return;
   const a = ads.find(x => x.id === card.dataset.id); if (!a) return;
-  const btn = e.target.closest("[data-act]");
+  const btn = hit.closest("[data-act]");
   if (btn) act(a, btn.dataset.act); else openDetail(a);
 });
 vp.addEventListener("pointercancel", () => drag = null);
