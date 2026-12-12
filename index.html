@@ -106,7 +106,7 @@ header{background:#F28C28;color:#3A1A00;padding:12px 14px;padding-top:calc(12px 
 
 <script type="module">
 import { firebaseConfig, isDemo } from "./firebase-config.js";
-import { WHERE, whereLabel, T, LANGS, esc, cardHtml, CARD_CSS, km, fmtKm, repeatsFor, toMillis, localize, searchText, localizeBul, bulSearchText, PT, isNewToday } from "./shared.js";
+import { WHERE, whereLabel, T, LANGS, esc, cardHtml, CARD_CSS, km, fmtKm, distTxt, awayTxt, repeatsFor, toMillis, localize, searchText, localizeBul, bulSearchText, PT, isNewToday } from "./shared.js";
 
 const st = document.createElement("style"); st.textContent = CARD_CSS; document.head.appendChild(st);
 const $ = id => document.getElementById(id);
@@ -175,7 +175,7 @@ async function loadAds() {
   const snap = await fs.getDocs(fs.query(fs.collection(db, "ads"), fs.where("status", "==", "live")));
   const now = Date.now();
   ads = snap.docs.map(d => ({ id: d.id, ...d.data(), updatedMs: toMillis(d.data().updatedAt) }))
-    .filter(a => (a.reportCount || 0) < 3 && !(a.expiresAt && toMillis(a.expiresAt) < now));
+    .filter(a => (a.reportCount || 0) < 5 && !(a.expiresAt && toMillis(a.expiresAt) < now));
 }
 
 // ---------- stats (views, calls, WhatsApp) ----------
@@ -339,7 +339,7 @@ function openDetail(a0) {
     <div class="pr" style="font-size:30px;margin-top:10px">${esc(a.priceText)}</div>
     <div class="small">
       ${WHERE[a.where] ? `<div><i class="ti ${WHERE[a.where].icon}" aria-hidden="true"></i> ${esc(whereLabel(a.where, lang))}</div>` : ""}
-      <div><i class="ti ti-map-pin" aria-hidden="true"></i> ${esc(a.area)}${d != null ? " · " + esc(t.away(fmtKm(d))) : ""}</div>
+      <div><i class="ti ti-map-pin" aria-hidden="true"></i> ${esc(a.area)}${d != null ? " · " + esc(awayTxt(d, t)) : ""}</div>
       ${days != null ? `<div><i class="ti ti-clock" aria-hidden="true"></i> ${esc(t.updated(days))}</div>` : ""}
       ${a.verified ? `<div style="color:#3B6D11"><i class="ti ti-rosette-discount-check" aria-hidden="true"></i> ${esc(t.verified)}</div>` : ""}
     </div>
@@ -387,11 +387,20 @@ function openReport(a) {
     `<button class="opt" data-x="1" style="text-align:center;background:#fff">${esc(t.cancel)}</button>`);
   $("sheet").querySelectorAll("[data-r]").forEach(b => b.onclick = async () => {
     closeSheet(); toast(t.reportThanks);
-    if (db && fs) try {
-      await fs.addDoc(fs.collection(db, "reports"), { adId: a.id, reason: T.en.reasons[+b.dataset.r], lang, createdAt: fs.serverTimestamp() });
-      const rep = store.get("reported", {});
-      if (!rep[a.id]) { rep[a.id] = 1; store.set("reported", rep); await fs.updateDoc(fs.doc(db, "ads", a.id), { reportCount: fs.increment(1) }); }
-    } catch (e) { console.warn(e); }
+    const rep = store.get("reported", {});
+    if (rep[a.id] || !db || !fs) return;
+    try {
+      // one report per account: a silent no-login account is made for the customer
+      const A = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+      const auth = A.getAuth(fbApp);
+      if (auth.authStateReady) await auth.authStateReady();
+      if (!auth.currentUser) await A.signInAnonymously(auth);
+      const uid = auth.currentUser.uid, batch = fs.writeBatch(db);
+      batch.set(fs.doc(db, "reports", a.id + "_" + uid), { adId: a.id, reason: T.en.reasons[+b.dataset.r], lang, createdAt: fs.serverTimestamp() });
+      batch.update(fs.doc(db, "ads", a.id), { reportCount: fs.increment(1) });
+      await batch.commit();
+      rep[a.id] = 1; store.set("reported", rep);
+    } catch (e) { console.warn(e); rep[a.id] = 1; store.set("reported", rep); }
   });
   $("sheet").querySelector("[data-x]").onclick = closeSheet;
 }
@@ -446,7 +455,7 @@ function renderBul() {
     const lo = localizeBul(b, lang);
     const days = b.createdMs ? Math.floor((Date.now() - b.createdMs) / 864e5) : 0;
     const d = me && typeof b.lat === "number" ? km(me.lat, me.lng, b.lat, b.lng) : null;
-    return `<div class="nt" data-id="${esc(b.id)}"><div class="when"><span><i class="ti ti-clock" aria-hidden="true"></i> ${esc(t.posted(days))}</span>${b.area ? `<span><i class="ti ti-map-pin" aria-hidden="true"></i> ${esc(b.area)}${d != null ? " · " + fmtKm(d) + " " + esc(t.km) : ""}</span>` : ""}</div>
+    return `<div class="nt" data-id="${esc(b.id)}"><div class="when"><span><i class="ti ti-clock" aria-hidden="true"></i> ${esc(t.posted(days))}</span>${b.area ? `<span><i class="ti ti-map-pin" aria-hidden="true"></i> ${esc(b.area)}${d != null ? " · " + esc(distTxt(d, t)) : ""}</span>` : ""}</div>
       <div class="nh">${esc(lo.title)}</div>${lo.body ? `<div class="nb">${esc(lo.body)}</div>` : ""}
       <div class="nbt">${b.phone ? `<button class="b bc" data-bact="call"><i class="ti ti-phone" aria-hidden="true"></i> ${esc(t.call)}</button>` : ""}<button class="b bw" data-bact="share"><i class="ti ti-share" aria-hidden="true"></i> ${esc(t.share)}</button></div></div>`;
   }).join("");

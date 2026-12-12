@@ -70,10 +70,10 @@ export const T = {
 };
 
 // Language code + "km" word + bulletin labels for each language
-Object.assign(T.en, { badgeUpd: "NEW PRICE", badgeNew: "NEW", badgeCut: "PRICE CUT", newToday: n => `New today (${n})`, noNewToday: "No new ads or price cuts today.", code: "en", km: "km", tabAds: "Ads", tabBul: "Bulletin", notices: n => `${n} notices`, searchBul: "Search notices", noBul: "No notices near you right now.", posted: d => d < 1 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago` });
-Object.assign(T.hi, { badgeUpd: "नई कीमत", badgeNew: "नया", badgeCut: "कीमत घटी", newToday: n => `आज के नए (${n})`, noNewToday: "आज कोई नया विज्ञापन या घटी कीमत नहीं।", code: "hi", km: "किमी", tabAds: "विज्ञापन", tabBul: "सूचना", notices: n => `${n} सूचनाएं`, searchBul: "सूचना खोजें", noBul: "अभी आपके पास कोई सूचना नहीं है।", posted: d => d < 1 ? "आज" : d === 1 ? "कल" : `${d} दिन पहले` });
-Object.assign(T.mr, { badgeUpd: "नवीन किंमत", badgeNew: "नवीन", badgeCut: "किंमत कमी", newToday: n => `आजच्या नवीन (${n})`, noNewToday: "आज नवीन जाहिरात किंवा कमी केलेली किंमत नाही.", code: "mr", km: "किमी", tabAds: "जाहिराती", tabBul: "सूचना", notices: n => `${n} सूचना`, searchBul: "सूचना शोधा", noBul: "सध्या तुमच्या जवळ कोणतीही सूचना नाही.", posted: d => d < 1 ? "आज" : d === 1 ? "काल" : `${d} दिवसांपूर्वी` });
-Object.assign(T.gu, { badgeUpd: "નવો ભાવ", badgeNew: "નવું", badgeCut: "ભાવ ઘટ્યો", newToday: n => `આજની નવી (${n})`, noNewToday: "આજે કોઈ નવી જાહેરાત કે ઘટેલો ભાવ નથી.", code: "gu", km: "કિમી", tabAds: "જાહેરાતો", tabBul: "સૂચના", notices: n => `${n} સૂચનાઓ`, searchBul: "સૂચના શોધો", noBul: "હાલમાં તમારી નજીક કોઈ સૂચના નથી.", posted: d => d < 1 ? "આજે" : d === 1 ? "ગઈકાલે" : `${d} દિવસ પહેલાં` });
+Object.assign(T.en, { veryNear: "Very near", badgeUpd: "NEW PRICE", badgeNew: "NEW", badgeCut: "PRICE CUT", newToday: n => `New today (${n})`, noNewToday: "No new ads or price cuts today.", code: "en", km: "km", tabAds: "Ads", tabBul: "Bulletin", notices: n => `${n} notices`, searchBul: "Search notices", noBul: "No notices near you right now.", posted: d => d < 1 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago` });
+Object.assign(T.hi, { veryNear: "बहुत पास", badgeUpd: "नई कीमत", badgeNew: "नया", badgeCut: "कीमत घटी", newToday: n => `आज के नए (${n})`, noNewToday: "आज कोई नया विज्ञापन या घटी कीमत नहीं।", code: "hi", km: "किमी", tabAds: "विज्ञापन", tabBul: "सूचना", notices: n => `${n} सूचनाएं`, searchBul: "सूचना खोजें", noBul: "अभी आपके पास कोई सूचना नहीं है।", posted: d => d < 1 ? "आज" : d === 1 ? "कल" : `${d} दिन पहले` });
+Object.assign(T.mr, { veryNear: "अगदी जवळ", badgeUpd: "नवीन किंमत", badgeNew: "नवीन", badgeCut: "किंमत कमी", newToday: n => `आजच्या नवीन (${n})`, noNewToday: "आज नवीन जाहिरात किंवा कमी केलेली किंमत नाही.", code: "mr", km: "किमी", tabAds: "जाहिराती", tabBul: "सूचना", notices: n => `${n} सूचना`, searchBul: "सूचना शोधा", noBul: "सध्या तुमच्या जवळ कोणतीही सूचना नाही.", posted: d => d < 1 ? "आज" : d === 1 ? "काल" : `${d} दिवसांपूर्वी` });
+Object.assign(T.gu, { veryNear: "ખૂબ નજીક", badgeUpd: "નવો ભાવ", badgeNew: "નવું", badgeCut: "ભાવ ઘટ્યો", newToday: n => `આજની નવી (${n})`, noNewToday: "આજે કોઈ નવી જાહેરાત કે ઘટેલો ભાવ નથી.", code: "gu", km: "કિમી", tabAds: "જાહેરાતો", tabBul: "સૂચના", notices: n => `${n} સૂચનાઓ`, searchBul: "સૂચના શોધો", noBul: "હાલમાં તમારી નજીક કોઈ સૂચના નથી.", posted: d => d < 1 ? "આજે" : d === 1 ? "ગઈકાલે" : `${d} દિવસ પહેલાં` });
 
 // A bulletin notice's text in a given language
 export function localizeBul(b, lang) {
@@ -208,6 +208,11 @@ export function km(lat1, lng1, lat2, lng2) {
 }
 
 export function fmtKm(d) { return d == null ? "" : (d < 10 ? d.toFixed(1) : Math.round(d).toString()); }
+// distance words: under 300 m just "Very near" (locations are rounded to about 100 m)
+export function distTxt(d, t) { return d == null ? "" : d < 0.3 ? (t.veryNear || "Very near") : fmtKm(d) + " " + (t.km || "km"); }
+export function awayTxt(d, t) { return d == null ? "" : d < 0.3 ? (t.veryNear || "Very near") : t.away(fmtKm(d)); }
+// round a location to about 100 m so nobody can find a seller's exact home
+export const round3 = x => typeof x === "number" ? Math.round(x * 1000) / 1000 : x;
 
 // Accepts "19.41, 72.82" or a Google Maps link containing @19.41,72.82 or ?q=19.41,72.82
 export function parseLatLng(text) {
@@ -223,7 +228,7 @@ export const toMillis = t => t ? (typeof t.toMillis === "function" ? t.toMillis(
 // The ad card as customers see it
 export function cardHtml(ad0, distKm, t) {
   const ad = { ...ad0, ...localize(ad0, t.code || "en") };
-  const tag = esc(ad.area) + (distKm != null ? ` · ${fmtKm(distKm)} ${esc(t.km || "km")}` : "");
+  const tag = esc(ad.area) + (distKm != null ? ` · ${esc(distTxt(distKm, t))}` : "");
   return `<div class="ad" data-id="${esc(ad.id)}">
   <div class="hd"><div class="ic"><i class="ti ${esc(ad.icon === "ti-baby-carriage" ? "ti-baby-bottle" : (ad.icon || "ti-building-store"))}" aria-hidden="true"></i></div>
     <div class="hdt"><div class="nm">${esc(ad.name)}</div>${ad.what ? `<div class="wt">${esc(ad.what)}</div>` : ""}${WHERE[ad.where] ? `<div class="wt wh"><i class="ti ${WHERE[ad.where].icon}" aria-hidden="true"></i> ${esc(whereLabel(ad.where, t.code || "en"))}</div>` : ""}</div>

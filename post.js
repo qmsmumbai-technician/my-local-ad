@@ -1,5 +1,5 @@
 // My Local AD - "Post your ad" screen (sellers post themselves)
-import { PT, T, WHERE, WHERE_Q, esc, cardHtml, hasBlockedWord, toMillis, autoIcon } from "./shared.js";
+import { PT, T, WHERE, WHERE_Q, esc, cardHtml, hasBlockedWord, toMillis, autoIcon, round3 } from "./shared.js";
 
 let C = null;          // context from index.html: { app, db, fs, lang, toast, isDemo, onClose }
 let A = null;          // firebase-auth module
@@ -28,12 +28,12 @@ export async function openPost(ctx) {
       if (u && !u.isAnonymous && (u.providerData || []).length && u.providerData.every(p => p.providerId === "password")) { await A.signOut(auth); return; }
       user = u || null;
       if (box().style.display === "none") return;
-      if (user) { registerCode(); await loadMine(); mode = goForm && !myAds.length ? "form" : "list"; goForm = false; }
+      if (user) { registerCode(); saveProfile(); await loadMine(); mode = goForm && !myAds.length ? "form" : (isAnon() && !myAds.length ? "choose" : "list"); goForm = false; }
       else mode = "choose";
       draw();
     });
   } else {
-    if (user) { await loadMine(); mode = "list"; } else mode = "choose";
+    if (user) { await loadMine(); mode = isAnon() && !myAds.length ? "choose" : "list"; } else mode = "choose";
     draw();
   }
 }
@@ -59,7 +59,9 @@ function draw() {
       <div class="perr" id="pErr"></div>`);
     $("cGoogle").onclick = signIn;
     $("cGuest").onclick = async () => {
-      editing = null; loc = null; goForm = true;
+      editing = null; loc = null;
+      if (isAnon()) { mode = "form"; draw(); return; } // already has a no-login account (e.g. made when reporting an ad)
+      goForm = true;
       try { await A.signInAnonymously(auth); } catch (e) { goForm = false; const el = $("pErr"); if (el) el.textContent = P().signInFail; }
     };
     return;
@@ -114,7 +116,7 @@ function draw() {
   $("f-loc").onclick = () => {
     $("locHint").textContent = "…";
     if (!navigator.geolocation) { $("locHint").textContent = p.locFail; return; }
-    navigator.geolocation.getCurrentPosition(pos => { loc = { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) }; $("locHint").textContent = p.locSet + " ✓"; },
+    navigator.geolocation.getCurrentPosition(pos => { loc = { lat: round3(pos.coords.latitude), lng: round3(pos.coords.longitude) }; $("locHint").textContent = p.locSet + " ✓"; },
       () => { $("locHint").textContent = p.locFail; }, { enableHighAccuracy: true, timeout: 15000 });
   };
   $("pSubmit").onclick = submit;
@@ -140,6 +142,11 @@ async function registerCode() {
     await C.fs.setDoc(C.fs.doc(C.db, "phoneCodes", phoneCode()), { uid: user.uid, createdAt: C.fs.serverTimestamp() });
     try { localStorage.setItem(k, "1"); } catch (e) {}
   } catch (e) { if (e.code === "permission-denied") try { localStorage.setItem(k, "1"); } catch (e2) {} }
+}
+// a Google seller's email is kept in a private record that only he and the admin can read
+async function saveProfile() {
+  if (!user || isAnon() || !user.email || !C.db) return;
+  try { await C.fs.setDoc(C.fs.doc(C.db, "profiles", user.uid), { email: user.email, updatedAt: C.fs.serverTimestamp() }); } catch (e) { console.warn(e); }
 }
 const trusted = () => !isAnon() && !!(sellerInfo && sellerInfo.trusted && !sellerInfo.blocked);
 
@@ -187,10 +194,11 @@ async function submit() {
   if (hasBlockedWord([d.name, d.what, d.headline, d.priceText].join(" "))) { err.textContent = p.badWord; return; }
   const { fs, db } = C;
   const btn = $("pSubmit"); btn.disabled = true;
-  const content = { ...d, lat: loc.lat, lng: loc.lng, lang: C.lang };
+  const content = { ...d, lat: round3(loc.lat), lng: round3(loc.lng), lang: C.lang };
   try {
     if (editing) {
-      const keepLive = editing.status === "live" && trusted();
+      // trusted sellers stay live, unless they change the phone number or name (bait and switch check)
+      const keepLive = editing.status === "live" && trusted() && content.phone === editing.phone && content.name === editing.name;
       const status = editing.status === "paused" ? "paused" : keepLive ? "live" : "pending";
       // any price change counts as new, but the badge comes back at most once every 3 days
       const lastDrop = toMillis(editing.dropAt), canBadge = !lastDrop || Date.now() - lastDrop > 3 * DAY;
@@ -202,7 +210,7 @@ async function submit() {
       const slot = [1, 2, 3].map(i => `${user.uid}_${i}`).find(id => !used.has(id));
       if (!slot || myAds.length >= 3) { err.textContent = p.limit; btn.disabled = false; return; }
       const status = trusted() ? "live" : "pending";
-      await fs.setDoc(fs.doc(db, "ads", slot), { ...content, status, ownerUid: user.uid, ownerEmail: user.email || "", ...(isAnon() ? { guest: true } : {}), plan: "Free", repeats: 1, verified: false, reportCount: 0,
+      await fs.setDoc(fs.doc(db, "ads", slot), { ...content, status, ownerUid: user.uid, ...(isAnon() ? { guest: true } : {}), plan: "Free", repeats: 1, verified: false, reportCount: 0,
         createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp(), expiresAt: fs.Timestamp.fromMillis(Date.now() + 30 * DAY) });
       C.toast(status === "live" ? p.sentLive : p.sentPending);
     }

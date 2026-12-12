@@ -1,10 +1,10 @@
 rules_version = '2';
-// My Local AD - Firestore security rules (v8: Google + phone-account sellers, price changes)
+// My Local AD - Firestore security rules (v12)
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isAdmin() {
-      return request.auth != null && request.auth.token.email == 'abodedigitaltech@gmail.com';
+      return request.auth != null && request.auth.uid == '3yFggPHyMMd7dITXLEs7laDdUxy2';
     }
     function signedIn() { return request.auth != null; }
     function isAnon() { return request.auth.token.firebase.sign_in_provider == 'anonymous'; }
@@ -52,7 +52,7 @@ service cloud.firestore {
             && request.resource.data.keys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng', 'where',
                  'status', 'ownerUid', 'ownerEmail', 'guest', 'plan', 'repeats', 'verified', 'reportCount', 'createdAt', 'updatedAt', 'expiresAt'])
             && request.resource.data.ownerUid == request.auth.uid
-            && request.resource.data.ownerEmail == request.auth.token.get('email', '')
+            && request.resource.data.get('ownerEmail', '') == ''
             && newAdBasics(request.resource.data) && validAd(request.resource.data)
             && ((isAnon() && request.resource.data.status == 'pending' && request.resource.data.get('guest', false) == true)
                 || (!isAnon() && request.resource.data.get('guest', false) == false
@@ -68,10 +68,14 @@ service cloud.firestore {
                     && (!('dropAt' in resource.data) || request.time > resource.data.dropAt + duration.value(3, 'd'))))
             && request.resource.data.updatedAt == request.time
             && validAd(request.resource.data)
-            && (request.resource.data.status in ['pending', 'paused'] || (request.resource.data.status == 'live' && trusted() && !isAnon())))
+            && (request.resource.data.status in ['pending', 'paused']
+                || (request.resource.data.status == 'live' && trusted() && !isAnon()
+                    && request.resource.data.phone == resource.data.phone && request.resource.data.name == resource.data.name)))
         // anyone: add one report
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportCount'])
-            && request.resource.data.reportCount == resource.data.get('reportCount', 0) + 1);
+        || (signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportCount'])
+            && request.resource.data.reportCount == resource.data.get('reportCount', 0) + 1
+            && !exists(/databases/$(database)/documents/reports/$(id + '_' + request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/reports/$(id + '_' + request.auth.uid)));
 
       allow delete: if isAdmin() || (signedIn() && resource.data.get('ownerUid', '') == request.auth.uid);
     }
@@ -90,6 +94,16 @@ service cloud.firestore {
       allow read, delete: if isAdmin();
     }
 
+    match /profiles/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if isAdmin() || (signedIn() && request.auth.uid == uid && !isAnon()
+        && request.resource.data.keys().hasOnly(['email', 'updatedAt'])
+        && request.resource.data.email == request.auth.token.email && request.resource.data.updatedAt == request.time);
+      allow delete: if isAdmin();
+    }
+    match /adNotes/{id} {
+      allow read, write: if isAdmin();
+    }
     match /bulletins/{id} {
       allow read: if resource.data.active == true || isAdmin();
       allow write: if isAdmin();
@@ -106,7 +120,8 @@ service cloud.firestore {
     }
 
     match /reports/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['adId', 'reason', 'lang', 'createdAt'])
+      allow create: if signedIn() && id == request.resource.data.adId + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['adId', 'reason', 'lang', 'createdAt'])
         && request.resource.data.adId is string && request.resource.data.adId.size() < 60
         && request.resource.data.reason is string && request.resource.data.reason.size() < 100
         && request.resource.data.createdAt == request.time;
