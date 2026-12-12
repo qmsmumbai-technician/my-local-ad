@@ -77,6 +77,7 @@ button.sm{font-size:12.5px;padding:6px 9px}
       <button id="ideas" type="button" style="width:100%;margin-top:8px"><i class="ti ti-sparkles" aria-hidden="true"></i> Headline ideas</button>
       <div id="sugs"></div>
       <label>Search keywords (extra words customers may type, in any script)</label><input id="f-kw" placeholder="dabba, lunch, टिफ़िन, ટિફિન">
+      <label>Photo (optional, 4:3 frame)</label><div id="phBox"></div>
       <label>Where is the service?</label><select id="f-where"><option value="">—</option><option value="home">From home (seller's home)</option><option value="visit">At your home (seller visits)</option><option value="shop">At shop</option></select>
       <div class="two"><div><label>Icon (automatic, change if needed)</label><select id="f-icon"></select></div><div><label>Plan</label><select id="f-plan"><option>Free</option><option>Basic</option><option>Silver</option><option>Gold</option></select></div></div>
       <div class="two"><div><label>Plan ends on</label><input id="f-end" type="date"></div><div><label>&nbsp;</label><label style="display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:#2B1A0A"><input id="f-ver" type="checkbox" style="width:auto"> Number verified</label></div></div>
@@ -144,6 +145,7 @@ button.sm{font-size:12.5px;padding:6px 9px}
 
 <script type="module">
 import { firebaseConfig, adminEmail, isDemo } from "../firebase-config.js";
+import { pickPhoto } from "../photo.js";
 import { WHERE, esc, cardHtml, CARD_CSS, ICONS, LANGS, SELLER_MSG, HEADLINE_IDEAS, parseLatLng, repeatsFor, toMillis, drawCardImage, T, localize, autoIcon, serviceSuggestions, isPriceCut, round3 } from "../shared.js";
 
 const st = document.createElement("style"); st.textContent = CARD_CSS; document.head.appendChild(st);
@@ -201,7 +203,22 @@ function readTr() {
   }
   return tr;
 }
+// ---------- photo in the form ----------
+let photoNew = null, photoOld = null, photoRemove = false;
+function drawPhotoBox() {
+  const shown = photoNew || (photoRemove ? null : photoOld);
+  $("phBox").innerHTML = `${shown ? `<img src="${shown}" alt="" style="width:100%;max-width:360px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px">` : ""}
+    <div class="row" style="gap:6px;margin-bottom:8px"><button type="button" class="sm" id="phPick"><i class="ti ti-camera" aria-hidden="true"></i> ${shown ? "Change photo" : "Add photo"}</button>
+    ${shown ? `<button type="button" class="sm" id="phDel"><i class="ti ti-trash" aria-hidden="true"></i> Remove photo</button>` : ""}</div>`;
+  $("phPick").onclick = async () => { const d = await pickPhoto("en"); if (d) { photoNew = d; photoRemove = false; drawPhotoBox(); preview(); } };
+  if ($("phDel")) $("phDel").onclick = () => { photoNew = null; photoRemove = true; drawPhotoBox(); preview(); };
+}
+async function loadPhotoFor(a) {
+  photoNew = null; photoOld = null; photoRemove = false; drawPhotoBox();
+  if (a && a.id && a.hasPhoto) try { const ph = await F.getDoc(F.doc(db, "adPhotos", a.id)); if (ph.exists() && editId === a.id) { photoOld = ph.data().data || null; drawPhotoBox(); } } catch (e) { console.warn(e); }
+}
 function fillForm(a) {
+  loadPhotoFor(a);
   $("f-msg").value = a.sellerMsg || ""; $("f-name").value = a.name || ""; $("f-what").value = a.what || "";
   $("f-lang").value = a.lang || "hi"; $("f-phone").value = a.phone || ""; $("f-area").value = a.area || "";
   $("f-loc").value = a.lat != null ? `${a.lat}, ${a.lng}` : ""; $("f-price").value = a.priceText || ""; $("f-head").value = a.headline || "";
@@ -220,7 +237,7 @@ function setStatus(s) {
 function preview() {
   const a = readForm();
   const show = { ...a, id: "pv", name: a.name || "Shop or person name", what: a.what || "What they do", area: a.area || "Area",
-    headline: a.headline || "Headline appears here", priceText: a.priceText || "Price" };
+    headline: a.headline || "Headline appears here", priceText: a.priceText || "Price", hasPhoto: !!(photoNew || (photoOld && !photoRemove)) };
   $("pvLangs").innerHTML = Object.entries(LANGS).map(([k, v]) => `<button class="sm ${k === pvLang ? "on" : ""}" data-pl="${k}" type="button">${v}</button>`).join("");
   $("pvLangs").querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { pvLang = b.dataset.pl; preview(); });
   $("pv").innerHTML = cardHtml(show, 1.2, T[pvLang]);
@@ -271,9 +288,13 @@ async function save(status) {
       if (orig && (orig.priceText || "").trim() !== a.priceText.trim() && (!lastDrop || Date.now() - lastDrop > 3 * 864e5)) { data.dropAt = F.serverTimestamp(); data.prevPrice = orig.priceText || ""; }
       else if (orig && (orig.priceText || "").trim() !== a.priceText.trim()) toast("Price saved · the 'new price' badge shows only once every 3 days");
       if (orig && orig.ownerEmail !== undefined) data.ownerEmail = F.deleteField();
+      if (photoNew) { data.hasPhoto = true; data.photoAt = F.serverTimestamp(); }
+      else if (photoRemove && orig && orig.hasPhoto) data.hasPhoto = false;
       await F.updateDoc(F.doc(db, "ads", editId), { ...data, sellerMsg: F.deleteField() });
     }
-    else { data.createdAt = F.serverTimestamp(); const r = await F.addDoc(F.collection(db, "ads"), data); editId = r.id; }
+    else { data.createdAt = F.serverTimestamp(); if (photoNew) { data.hasPhoto = true; data.photoAt = F.serverTimestamp(); } const r = await F.addDoc(F.collection(db, "ads"), data); editId = r.id; }
+    if (photoNew) { await F.setDoc(F.doc(db, "adPhotos", editId), { data: photoNew, at: F.serverTimestamp() }); photoOld = photoNew; photoNew = null; }
+    else if (photoRemove) { try { await F.deleteDoc(F.doc(db, "adPhotos", editId)); } catch (e) { console.warn(e); } photoOld = null; photoRemove = false; }
     await F.setDoc(F.doc(db, "adNotes", editId), { sellerMsg: note });
     if (status !== "live") await markGone(editId);
     setStatus(status); await loadAll(); return a;
@@ -350,7 +371,7 @@ function drawList() {
   $("list").innerHTML = (pend.length ? `<div class="qbar"><input type="checkbox" class="ck" id="ckAll"><span style="font-size:13px">Select all (${pend.length})</span><button class="sm pri" id="apAll" style="margin-left:auto">Approve checked</button><button class="sm" id="rjAll">Reject checked</button></div>` : "") +
     (list.length ? list.map(a => `<div class="list-item">
     <div class="row">${a.status === "pending" ? `<input type="checkbox" class="ck" data-ck="${esc(a.id)}">` : ""}<b>${esc(a.name)}</b>${a.test ? ` <span class="pill" style="background:#EEE;color:#555">TEST</span>` : ""}<span class="pill s-${esc(a.status)}" style="margin-left:auto">${names[a.status] || esc(a.status)}</span></div>
-    ${a.status === "pending" ? `<div style="margin:8px 0">${cardHtml(a, null, T.en)}</div>` : `<div class="hint">${esc(a.what)} · ${esc(a.area)} · ${esc(a.priceText)}</div>`}
+    ${a.status === "pending" ? `<div style="margin:8px 0">${cardHtml(a, null, T.en)}</div>${a.hasPhoto ? `<div class="hint" style="margin:0 0 4px"><b>New photo, check it before approving:</b></div><img data-ph="${esc(a.id)}" alt="" style="width:100%;max-width:360px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#eee;display:block;margin-bottom:6px">` : ""}` : `<div class="hint">${esc(a.what)} · ${esc(a.area)} · ${esc(a.priceText)}${a.hasPhoto ? " · 📷" : ""}</div>`}
     <div class="hint">${esc(a.plan || "Free")}${a.planEnds ? " · ends " + esc(a.planEnds) : ""}${a.expiresAt ? " · expires " + esc(new Date(toMillis(a.expiresAt)).toLocaleDateString("en-IN")) : ""} · ${esc(LANGS[a.lang] || "")} · ${esc(a.phone)}</div>
     <div class="hint">${by(a)}${(a.reportCount || 0) > 0 ? ` · <b style="color:#A32D2D">${a.reportCount} reports${a.reportCount >= 5 ? " (hidden from customers)" : ""}</b>` : ""}</div>
     <div class="acts">
@@ -367,6 +388,9 @@ function drawList() {
       <button class="sm" data-a="del" data-id="${esc(a.id)}">Delete</button>
     </div><div id="x-${esc(a.id)}"></div></div>`).join("") : `<div class="hint" style="font-size:14px">No ads here.</div>`);
   $("list").querySelectorAll("[data-a]").forEach(b => b.onclick = () => listAction(b.dataset.a, b.dataset.id, b));
+  $("list").querySelectorAll("img[data-ph]").forEach(async im => { // load photos of posts waiting for approval
+    try { const ph = await F.getDoc(F.doc(db, "adPhotos", im.dataset.ph)); if (ph.exists()) im.src = ph.data().data; } catch (e) { console.warn(e); }
+  });
   if ($("ckAll")) {
     $("ckAll").onchange = () => $("list").querySelectorAll("[data-ck]").forEach(c => c.checked = $("ckAll").checked);
     $("rjAll").onclick = async () => {
@@ -537,7 +561,9 @@ async function listAction(what, id, btn) {
   if (what === "pause" || what === "resume") { await F.updateDoc(F.doc(db, "ads", id), { status: what === "pause" ? "paused" : "live", updatedAt: F.serverTimestamp() }); if (what === "pause") await markGone(id); toast(what === "pause" ? "Paused" : "Live again"); loadAll(); }
   if (what === "del") {
     if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "Tap again to delete"; setTimeout(() => { btn.dataset.sure = ""; btn.textContent = "Delete"; }, 4000); return; }
-    await F.deleteDoc(F.doc(db, "ads", id)); if (a.status === "live") await markGone(id); toast("Deleted"); if (editId === id) { editId = null; setStatus("draft"); } loadAll();
+    await F.deleteDoc(F.doc(db, "ads", id)); if (a.status === "live") await markGone(id);
+    if (a.hasPhoto) try { await F.deleteDoc(F.doc(db, "adPhotos", id)); } catch (e) { console.warn(e); }
+    toast("Deleted"); if (editId === id) { editId = null; setStatus("draft"); } loadAll();
   }
   if (what === "stats") {
     const box = $("x-" + id); box.innerHTML = `<div class="hint">Loading…</div>`;
