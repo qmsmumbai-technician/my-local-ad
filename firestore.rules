@@ -1,5 +1,5 @@
 rules_version = '2';
-// My Local AD - Firestore security rules (v12)
+// My Local AD - Firestore security rules (v13)
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -103,6 +103,23 @@ service cloud.firestore {
     }
     match /adNotes/{id} {
       allow read, write: if isAdmin();
+    }
+    // customers' phones read this to drop ads that are no longer live (only an ad id and a time)
+    match /gone/{id} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+        && (isAdmin()
+            || (signedIn() && get(/databases/$(database)/documents/ads/$(id)).data.get('ownerUid', '') == request.auth.uid)
+            || (signedIn() && getAfter(/databases/$(database)/documents/ads/$(id)).data.get('reportCount', 0) >= 5));
+      allow delete: if isAdmin();
+    }
+    // views: one record per customer visit
+    match /viewLogs/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['date', 'ids', 'createdAt'])
+        && request.resource.data.date is string && request.resource.data.date.size() == 10
+        && request.resource.data.ids is list && request.resource.data.ids.size() > 0 && request.resource.data.ids.size() <= 500
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if isAdmin();
     }
     match /bulletins/{id} {
       allow read: if resource.data.active == true || isAdmin();

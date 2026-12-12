@@ -161,6 +161,43 @@ async function loadBulletins() {
     .filter(b => !b.showUntil || b.showUntil >= todayStr);
 }
 
+// ---------- ads kept on this phone: each visit downloads only new or changed ads ----------
+// (Firebase counts every ad it sends, so sending all ads on every opening would use up the free daily limit)
+const CACHE_V = 1, FULL_EVERY = 14 * 864e5, OVERLAP = 2 * 60e3;
+function slimAd(d) {
+  const a = { id: d.id, ...d.data() };
+  for (const k of ["createdAt", "updatedAt", "dropAt", "expiresAt"]) if (a[k]) a[k] = toMillis(a[k]);
+  a.updatedMs = a.updatedAt || 0;
+  return a;
+}
+async function fullLoad() {
+  const snap = await fs.getDocs(fs.query(fs.collection(db, "ads"), fs.where("status", "==", "live")));
+  const map = {}; let mark = 0;
+  snap.docs.forEach(d => { const a = slimAd(d); map[a.id] = a; mark = Math.max(mark, a.updatedMs); });
+  return { v: CACHE_V, full: Date.now(), mark, goneMark: mark, ads: map };
+}
+async function syncAds() {
+  let c = store.get("adsCache", null);
+  if (!c || c.v !== CACHE_V || !c.ads || Date.now() - (c.full || 0) > FULL_EVERY) c = await fullLoad();
+  else {
+    try {
+      const since = fs.Timestamp.fromMillis(Math.max(0, (c.mark || 0) - OVERLAP));
+      const goneSince = fs.Timestamp.fromMillis(Math.max(0, (c.goneMark || 0) - OVERLAP));
+      const [ch, gone] = await Promise.all([
+        fs.getDocs(fs.query(fs.collection(db, "ads"), fs.where("status", "==", "live"), fs.where("updatedAt", ">", since))),
+        fs.getDocs(fs.query(fs.collection(db, "gone"), fs.where("at", ">", goneSince)))
+      ]);
+      gone.docs.forEach(d => { // ads that were paused, rejected, deleted or hidden
+        const at = toMillis(d.data().at); c.goneMark = Math.max(c.goneMark || 0, at);
+        const old = c.ads[d.id]; if (old && (old.updatedMs || 0) <= at) delete c.ads[d.id];
+      });
+      ch.docs.forEach(d => { const a = slimAd(d); c.ads[a.id] = a; c.mark = Math.max(c.mark || 0, a.updatedMs); });
+    } catch (e) { console.warn("changes-only load failed, loading all", e); c = await fullLoad(); }
+  }
+  store.set("adsCache", c);
+  return Object.values(c.ads);
+}
+
 async function loadAds() {
   if (isDemo) {
     ads = DEMO;
@@ -172,10 +209,9 @@ async function loadAds() {
   fs = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
   fbApp = initializeApp(firebaseConfig);
   db = fs.getFirestore(fbApp);
-  const snap = await fs.getDocs(fs.query(fs.collection(db, "ads"), fs.where("status", "==", "live")));
+  ads = await syncAds();
   const now = Date.now();
-  ads = snap.docs.map(d => ({ id: d.id, ...d.data(), updatedMs: toMillis(d.data().updatedAt) }))
-    .filter(a => (a.reportCount || 0) < 5 && !(a.expiresAt && toMillis(a.expiresAt) < now));
+  ads = ads.filter(a => (a.reportCount || 0) < 5 && !(a.expiresAt && toMillis(a.expiresAt) < now));
 }
 
 // ---------- stats (views, calls, WhatsApp) ----------
@@ -184,6 +220,7 @@ const pendingViews = {};
 const seen = store.get("seen", {});
 function countView(id) {
   const now = Date.now();
+  seenAds[id] = now;
   if (seen[id] && now - seen[id] < 36e5) return; // once per hour per phone
   seen[id] = now; pendingViews[id] = (pendingViews[id] || 0) + 1;
 }
@@ -192,12 +229,18 @@ async function bump(id, field, n) {
   const d = today();
   try { await fs.setDoc(fs.doc(db, "adStats", `${id}_${d}`), { adId: id, date: d, [field]: fs.increment(n) }, { merge: true }); } catch (e) { console.warn("stat", e); }
 }
+// views are noted on the phone and sent as ONE write per visit (not one write per ad)
 function flushViews() {
-  for (const id of Object.keys(pendingViews)) { const n = Math.min(pendingViews[id], 50); delete pendingViews[id]; bump(id, "views", n); }
+  const ids = Object.keys(pendingViews).slice(0, 500);
+  if (ids.length && db && fs) {
+    ids.forEach(id => delete pendingViews[id]);
+    fs.addDoc(fs.collection(db, "viewLogs"), { date: today(), ids, createdAt: fs.serverTimestamp() }).catch(e => console.warn("views", e));
+  }
   for (const k of Object.keys(seen)) if (Date.now() - seen[k] > 36e5) delete seen[k];
-  store.set("seen", seen);
+  for (const k of Object.keys(seenAds)) if (Date.now() - seenAds[k] > 30 * 864e5) delete seenAds[k];
+  store.set("seen", seen); store.set("seenAds", seenAds);
 }
-setInterval(flushViews, 20000);
+setInterval(flushViews, 10 * 60e3); // safety: every 10 minutes if the app stays open
 addEventListener("pagehide", flushViews);
 document.addEventListener("visibilitychange", () => { if (document.hidden) flushViews(); });
 
@@ -219,8 +262,17 @@ function visibleAds() {
 // ---------- the loop: each plan repeats its ad more often ----------
 let slots = [], slotIx = 0, distOf = {};
 function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+// ads this phone has already shown (kept 30 days); a changed ad counts as unseen again
+const seenAds = store.get("seenAds", {});
+const isUnseen = a => !seenAds[a.id] || seenAds[a.id] < (a.updatedMs || 0);
 function makeSlots(list, searching) {
   if (searching) return list.map(o => o.a); // search results: best matches first, no repeats
+  // ads the customer hasn't seen yet come first, then the ones he has seen
+  const fresh = list.filter(o => isUnseen(o.a)), old = list.filter(o => !isUnseen(o.a));
+  return [...buildSeq(fresh), ...buildSeq(old)];
+}
+function buildSeq(list) {
+  if (!list.length) return [];
   const gold = shuffle(list.filter(o => o.a.plan === "Gold")), rest = shuffle(list.filter(o => o.a.plan !== "Gold"));
   const base = [...gold, ...rest], n = base.length, out = [];
   base.forEach((o, i) => { const r = repeatsFor(o.a.plan); for (let k = 0; k < r; k++) out.push({ a: o.a, p: (i / n + k) / r }); });
@@ -398,6 +450,7 @@ function openReport(a) {
       const uid = auth.currentUser.uid, batch = fs.writeBatch(db);
       batch.set(fs.doc(db, "reports", a.id + "_" + uid), { adId: a.id, reason: T.en.reasons[+b.dataset.r], lang, createdAt: fs.serverTimestamp() });
       batch.update(fs.doc(db, "ads", a.id), { reportCount: fs.increment(1) });
+      if ((a.reportCount || 0) + 1 >= 5) batch.set(fs.doc(db, "gone", a.id), { at: fs.serverTimestamp() });
       await batch.commit();
       rep[a.id] = 1; store.set("reported", rep);
     } catch (e) { console.warn(e); rep[a.id] = 1; store.set("reported", rep); }

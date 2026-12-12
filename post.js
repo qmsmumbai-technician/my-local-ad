@@ -148,6 +148,10 @@ async function saveProfile() {
   if (!user || isAnon() || !user.email || !C.db) return;
   try { await C.fs.setDoc(C.fs.doc(C.db, "profiles", user.uid), { email: user.email, updatedAt: C.fs.serverTimestamp() }); } catch (e) { console.warn(e); }
 }
+// tells customers' phones to drop an ad that is no longer live
+async function markGone(id) {
+  try { await C.fs.setDoc(C.fs.doc(C.db, "gone", id), { at: C.fs.serverTimestamp() }); } catch (e) { console.warn("gone", e); }
+}
 const trusted = () => !isAnon() && !!(sellerInfo && sellerInfo.trusted && !sellerInfo.blocked);
 
 async function signIn() {
@@ -204,6 +208,7 @@ async function submit() {
       const lastDrop = toMillis(editing.dropAt), canBadge = !lastDrop || Date.now() - lastDrop > 3 * DAY;
       const extra = canBadge && (editing.priceText || "").trim() !== content.priceText.trim() ? { dropAt: fs.serverTimestamp(), prevPrice: editing.priceText || "" } : {};
       await fs.updateDoc(fs.doc(db, "ads", editing.id), { ...content, ...extra, status, updatedAt: fs.serverTimestamp() });
+      if (editing.status === "live" && status !== "live") await markGone(editing.id);
       C.toast(status === "live" ? p.saved : p.sentPending);
     } else {
       const used = new Set(myAds.map(a => a.id));
@@ -229,14 +234,16 @@ async function mineAction(b) {
   if (!a) return;
   try {
     if (b.dataset.m === "edit") { editing = a; loc = null; mode = "form"; draw(); return; }
-    if (b.dataset.m === "pause") await fs.updateDoc(fs.doc(db, "ads", id), { status: "paused", updatedAt: fs.serverTimestamp() });
+    if (b.dataset.m === "pause") { await fs.updateDoc(fs.doc(db, "ads", id), { status: "paused", updatedAt: fs.serverTimestamp() }); await markGone(id); }
     if (b.dataset.m === "resume") await fs.updateDoc(fs.doc(db, "ads", id), { status: "live", updatedAt: fs.serverTimestamp() });
     if (b.dataset.m === "renew") {
       const st = a.status === "live" && !trusted() ? "pending" : a.status;
       await fs.updateDoc(fs.doc(db, "ads", id), { expiresAt: fs.Timestamp.fromMillis(Date.now() + 30 * DAY), status: st === "rejected" ? "pending" : st, updatedAt: fs.serverTimestamp() });
+      if (a.status === "live" && st !== "live") await markGone(id);
     }
     if (b.dataset.m === "del") {
       if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = p.delSure; setTimeout(() => { b.dataset.sure = ""; b.textContent = p.del; }, 4000); return; }
+      if (a.status === "live") await markGone(id); // before deleting: the rule checks the owner on the ad
       await fs.deleteDoc(fs.doc(db, "ads", id));
     }
     await loadMine(); draw();
