@@ -66,9 +66,10 @@ button.sm{font-size:12.5px;padding:6px 9px}
       <div class="row"><b id="formTitle">New ad</b><span class="pill s-draft" id="fStatus" style="margin-left:auto">Draft</span></div>
       <label>Seller's WhatsApp message (paste it here to keep a copy)</label><textarea id="f-msg" placeholder="Kurti new stock 349 only all size, Tulinj road shop"></textarea>
       <label>Shop name or person's name *</label><input id="f-name" placeholder="Annapurna Tiffin">
-      <label>What they do</label><input id="f-what" placeholder="Tiffin service">
+      <label>What they do or sell (optional)</label><input id="f-what" placeholder="Tiffin service, Old TV">
+      <label>Photo (optional, 4:3 frame)</label><div id="phBox"></div>
       <div class="two"><div><label>Seller's language</label><select id="f-lang"></select></div><div><label>Seller's mobile *</label><input id="f-phone" inputmode="numeric" maxlength="10" placeholder="10 digits"></div></div>
-      <label>Area name *</label><input id="f-area" placeholder="Nallasopara W">
+      <label>Area name (optional)</label><input id="f-area" placeholder="Nallasopara W">
       <label>Location * (lat, lng or a Google Maps link)</label>
       <div class="two"><input id="f-loc" placeholder="19.4185, 72.8170"><button id="myLoc" type="button" style="flex:0 0 auto"><i class="ti ti-current-location" aria-hidden="true"></i> This phone</button></div>
       <div class="hint" id="locHint">Stand at the shop and tap "This phone", or paste the shop's Google Maps link.</div>
@@ -77,7 +78,6 @@ button.sm{font-size:12.5px;padding:6px 9px}
       <button id="ideas" type="button" style="width:100%;margin-top:8px"><i class="ti ti-sparkles" aria-hidden="true"></i> Headline ideas</button>
       <div id="sugs"></div>
       <label>Search keywords (extra words customers may type, in any script)</label><input id="f-kw" placeholder="dabba, lunch, टिफ़िन, ટિફિન">
-      <label>Photo (optional, 4:3 frame)</label><div id="phBox"></div>
       <label>Where is the service?</label><select id="f-where"><option value="">—</option><option value="home">From home (seller's home)</option><option value="visit">At your home (seller visits)</option><option value="shop">At shop</option></select>
       <div class="two"><div><label>Icon (automatic, change if needed)</label><select id="f-icon"></select></div><div><label>Plan</label><select id="f-plan"><option>Free</option><option>Basic</option><option>Silver</option><option>Gold</option></select></div></div>
       <div class="two"><div><label>Plan ends on</label><input id="f-end" type="date"></div><div><label>&nbsp;</label><label style="display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:#2B1A0A"><input id="f-ver" type="checkbox" style="width:auto"> Number verified</label></div></div>
@@ -208,9 +208,11 @@ let photoNew = null, photoOld = null, photoRemove = false;
 function drawPhotoBox() {
   const shown = photoNew || (photoRemove ? null : photoOld);
   $("phBox").innerHTML = `${shown ? `<img src="${shown}" alt="" style="width:100%;max-width:360px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px">` : ""}
-    <div class="row" style="gap:6px;margin-bottom:8px"><button type="button" class="sm" id="phPick"><i class="ti ti-camera" aria-hidden="true"></i> ${shown ? "Change photo" : "Add photo"}</button>
+    <div class="row" style="gap:6px;margin-bottom:8px"><button type="button" class="sm" id="phCam"><i class="ti ti-camera" aria-hidden="true"></i> ${shown ? "Take again" : "Take photo"}</button><button type="button" class="sm" id="phPick"><i class="ti ti-photo" aria-hidden="true"></i> From gallery</button>
     ${shown ? `<button type="button" class="sm" id="phDel"><i class="ti ti-trash" aria-hidden="true"></i> Remove photo</button>` : ""}</div>`;
-  $("phPick").onclick = async () => { const d = await pickPhoto("en"); if (d) { photoNew = d; photoRemove = false; drawPhotoBox(); preview(); } };
+  const use = d => { if (d) { photoNew = d; photoRemove = false; drawPhotoBox(); preview(); } };
+  $("phCam").onclick = async () => use(await pickPhoto("en", { camera: true }));
+  $("phPick").onclick = async () => use(await pickPhoto("en")); // admin may use a photo the seller sent on WhatsApp
   if ($("phDel")) $("phDel").onclick = () => { photoNew = null; photoRemove = true; drawPhotoBox(); preview(); };
 }
 async function loadPhotoFor(a) {
@@ -236,7 +238,7 @@ function setStatus(s) {
 }
 function preview() {
   const a = readForm();
-  const show = { ...a, id: "pv", name: a.name || "Shop or person name", what: a.what || "What they do", area: a.area || "Area",
+  const show = { ...a, id: "pv", name: a.name || "Shop or person name", what: a.what, area: a.area,
     headline: a.headline || "Headline appears here", priceText: a.priceText || "Price", hasPhoto: !!(photoNew || (photoOld && !photoRemove)) };
   $("pvLangs").innerHTML = Object.entries(LANGS).map(([k, v]) => `<button class="sm ${k === pvLang ? "on" : ""}" data-pl="${k}" type="button">${v}</button>`).join("");
   $("pvLangs").querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { pvLang = b.dataset.pl; preview(); });
@@ -252,7 +254,6 @@ function check(a) {
   const miss = [];
   if (!a.name) miss.push("name");
   if (!/^\d{10}$/.test(a.phone)) miss.push("10-digit mobile");
-  if (!a.area) miss.push("area");
   if (a.lat == null) miss.push("location");
   if (!a.priceText) miss.push("price");
   if (!a.headline) miss.push("headline");
