@@ -33,6 +33,8 @@ header{background:#F28C28;color:#3A1A00;padding:12px 14px;padding-top:calc(12px 
 #clr{position:absolute;right:6px;top:4px;border:0;background:transparent;font-size:20px;color:#9A3412;padding:6px;cursor:pointer;display:none}
 .status{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#7A5A3A;padding:8px 14px}
 .status .r{margin-left:auto}
+.pp{margin-left:auto;display:flex;gap:6px}.ppb{font:inherit;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;border:1.5px solid #C2410C;background:#fff;color:#9A3412;display:flex;align-items:center;gap:3px;cursor:pointer}.ppb.on{background:#C2410C;color:#fff}
+.status2{font-size:12px;color:#7A5A3A;text-align:right;padding:0 12px 4px}
 .chipnew{font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;border:1.5px solid #3B6D11;color:#3B6D11;background:#fff;cursor:pointer;white-space:nowrap}
 .chipnew.on{background:#3B6D11;color:#fff}
 #vp{flex:1;overflow:hidden;position:relative;touch-action:none}
@@ -94,7 +96,8 @@ header{background:#F28C28;color:#3A1A00;padding:12px 14px;padding-top:calc(12px 
   <div class="sw"><i class="ti ti-search s" aria-hidden="true"></i><input id="q" type="search" autocomplete="off"><button id="clr" aria-label="Clear"><i class="ti ti-x"></i></button></div>
 </header>
 <div class="tabs"><button class="tab on" id="tabA"><i class="ti ti-speakerphone" aria-hidden="true"></i><span id="tabAt"></span></button><button class="tab" id="tabB"><i class="ti ti-news" aria-hidden="true"></i><span id="tabBt"></span><span class="badge" id="bBadge" hidden></span></button></div>
-<div class="status"><button class="chipnew" id="newBtn"></button><i class="ti ti-player-play" id="stIc" aria-hidden="true"></i><span id="stTx"></span><span class="r" id="cnt"></span></div>
+<div class="status"><button class="chipnew" id="newBtn"></button><span id="stTx"></span><span class="pp" id="ppBox"><button class="ppb" id="bPlay"><i class="ti ti-player-play" aria-hidden="true"></i> <span id="bPlayT"></span></button><button class="ppb" id="bPause"><i class="ti ti-player-pause" aria-hidden="true"></i> <span id="bPauseT"></span></button></span></div>
+<div class="status2" id="cnt"></div>
 <div id="vp"><div id="track"></div></div>
 <div id="bl"></div>
 <div class="fabbar"><button class="fab" id="fab"><i class="ti ti-plus" aria-hidden="true"></i><span id="fabT"></span></button></div>
@@ -359,13 +362,19 @@ function render() {
   if (autoScroll) fill();
   else { slots = list.map(o => o.a); slotIx = 0; slots.forEach(() => appendNext()); } // few ads: show each once, no repeats
 }
+// Pause stays paused until Play is tapped (touch only pauses for a few seconds)
+let userPaused = store.get("userPaused", false);
+$("bPlay").onclick = () => { userPaused = false; store.set("userPaused", false); pausedUntil = 0; };
+$("bPause").onclick = () => { userPaused = true; store.set("userPaused", true); };
 let last = performance.now();
 function tick(now) {
   const dt = Math.min(64, now - last); last = now;
-  const paused = $("post").style.display === "flex" || tab === "bul" || needPick || detailOpen || now < pausedUntil || !autoScroll || document.hidden || sheetOpen;
+  const paused = $("post").style.display === "flex" || tab === "bul" || needPick || detailOpen || now < pausedUntil || !autoScroll || document.hidden || sheetOpen || userPaused;
   const t = T[lang];
-  $("stTx").textContent = tab === "bul" ? "" : needPick ? "Choose your language above · भाषा चुनें ↑" : !autoScroll ? "" : (paused ? t.paused : t.playing);
-  $("stIc").className = "ti " + (!autoScroll ? "" : paused ? "ti-player-pause" : "ti-player-play");
+  $("stTx").textContent = tab === "bul" ? "" : needPick ? "Choose your language above · भाषा चुनें ↑" : "";
+  const showPP = tab !== "bul" && !needPick && autoScroll;
+  $("ppBox").style.display = showPP ? "flex" : "none";
+  if (showPP) { $("bPlay").classList.toggle("on", !userPaused); $("bPause").classList.toggle("on", userPaused); $("bPlayT").textContent = t.btnPlay; $("bPauseT").textContent = t.btnPause; }
   if (!paused) { y += dt * 0.03; fill(); } // about 30 px per second
   track.style.transform = `translateY(${-y}px)`;
   requestAnimationFrame(tick);

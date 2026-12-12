@@ -70,10 +70,10 @@ export const T = {
 };
 
 // Language code + "km" word + bulletin labels for each language
-Object.assign(T.en, { locNeed: "To see local ads, turn on location", locBtn: "Turn on location", locHow: "Tap the button above. If nothing happens, tap the icon left of the web address → Permissions → Location → Allow, then reload the page.", widened: (n, r) => `${n} ads within ${r} km`, veryNear: "Very near", badgeUpd: "NEW PRICE", badgeNew: "NEW", badgeCut: "PRICE CUT", newToday: n => `New today (${n})`, noNewToday: "No new ads or price cuts today.", code: "en", km: "km", tabAds: "Ads", tabBul: "Bulletin", notices: n => `${n} notices`, searchBul: "Search notices", noBul: "No notices near you right now.", posted: d => d < 1 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago` });
-Object.assign(T.hi, { locNeed: "स्थानीय विज्ञापन देखने के लिए लोकेशन चालू करें", locBtn: "लोकेशन चालू करें", locHow: "ऊपर का बटन दबाएँ। कुछ न हो तो वेब पते के बाईं ओर के निशान → Permissions → Location → Allow दबाएँ, फिर पेज रीलोड करें।", widened: (n, r) => `${r} किमी के अंदर ${n} विज्ञापन`, veryNear: "बहुत पास", badgeUpd: "नई कीमत", badgeNew: "नया", badgeCut: "कीमत घटी", newToday: n => `आज के नए (${n})`, noNewToday: "आज कोई नया विज्ञापन या घटी कीमत नहीं।", code: "hi", km: "किमी", tabAds: "विज्ञापन", tabBul: "सूचना", notices: n => `${n} सूचनाएं`, searchBul: "सूचना खोजें", noBul: "अभी आपके पास कोई सूचना नहीं है।", posted: d => d < 1 ? "आज" : d === 1 ? "कल" : `${d} दिन पहले` });
-Object.assign(T.mr, { locNeed: "स्थानिक जाहिराती पाहण्यासाठी लोकेशन चालू करा", locBtn: "लोकेशन चालू करा", locHow: "वरचे बटण दाबा. काही न झाल्यास वेब पत्त्याच्या डावीकडील खूण → Permissions → Location → Allow दाबा, मग पेज रीलोड करा.", widened: (n, r) => `${r} किमीच्या आत ${n} जाहिराती`, veryNear: "अगदी जवळ", badgeUpd: "नवीन किंमत", badgeNew: "नवीन", badgeCut: "किंमत कमी", newToday: n => `आजच्या नवीन (${n})`, noNewToday: "आज नवीन जाहिरात किंवा कमी केलेली किंमत नाही.", code: "mr", km: "किमी", tabAds: "जाहिराती", tabBul: "सूचना", notices: n => `${n} सूचना`, searchBul: "सूचना शोधा", noBul: "सध्या तुमच्या जवळ कोणतीही सूचना नाही.", posted: d => d < 1 ? "आज" : d === 1 ? "काल" : `${d} दिवसांपूर्वी` });
-Object.assign(T.gu, { locNeed: "સ્થાનિક જાહેરાતો જોવા માટે લોકેશન ચાલુ કરો", locBtn: "લોકેશન ચાલુ કરો", locHow: "ઉપરનું બટન દબાવો. કંઈ ન થાય તો વેબ સરનામાની ડાબી બાજુના નિશાન → Permissions → Location → Allow દબાવો, પછી પેજ રીલોડ કરો.", widened: (n, r) => `${r} કિમીની અંદર ${n} જાહેરાતો`, veryNear: "ખૂબ નજીક", badgeUpd: "નવો ભાવ", badgeNew: "નવું", badgeCut: "ભાવ ઘટ્યો", newToday: n => `આજની નવી (${n})`, noNewToday: "આજે કોઈ નવી જાહેરાત કે ઘટેલો ભાવ નથી.", code: "gu", km: "કિમી", tabAds: "જાહેરાતો", tabBul: "સૂચના", notices: n => `${n} સૂચનાઓ`, searchBul: "સૂચના શોધો", noBul: "હાલમાં તમારી નજીક કોઈ સૂચના નથી.", posted: d => d < 1 ? "આજે" : d === 1 ? "ગઈકાલે" : `${d} દિવસ પહેલાં` });
+Object.assign(T.en, { btnPlay: "Play", btnPause: "Pause", locNeed: "To see local ads, turn on location", locBtn: "Turn on location", locHow: "Tap the button above. If nothing happens, tap the icon left of the web address → Permissions → Location → Allow, then reload the page.", widened: (n, r) => `${n} ads within ${r} km`, veryNear: "Very near", badgeUpd: "NEW PRICE", badgeNew: "NEW", badgeCut: "PRICE CUT", newToday: n => `New today (${n})`, noNewToday: "No new ads or price cuts today.", code: "en", km: "km", tabAds: "Ads", tabBul: "Bulletin", notices: n => `${n} notices`, searchBul: "Search notices", noBul: "No notices near you right now.", posted: d => d < 1 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago` });
+Object.assign(T.hi, { btnPlay: "चलाएँ", btnPause: "रोकें", locNeed: "स्थानीय विज्ञापन देखने के लिए लोकेशन चालू करें", locBtn: "लोकेशन चालू करें", locHow: "ऊपर का बटन दबाएँ। कुछ न हो तो वेब पते के बाईं ओर के निशान → Permissions → Location → Allow दबाएँ, फिर पेज रीलोड करें।", widened: (n, r) => `${r} किमी के अंदर ${n} विज्ञापन`, veryNear: "बहुत पास", badgeUpd: "नई कीमत", badgeNew: "नया", badgeCut: "कीमत घटी", newToday: n => `आज के नए (${n})`, noNewToday: "आज कोई नया विज्ञापन या घटी कीमत नहीं।", code: "hi", km: "किमी", tabAds: "विज्ञापन", tabBul: "सूचना", notices: n => `${n} सूचनाएं`, searchBul: "सूचना खोजें", noBul: "अभी आपके पास कोई सूचना नहीं है।", posted: d => d < 1 ? "आज" : d === 1 ? "कल" : `${d} दिन पहले` });
+Object.assign(T.mr, { btnPlay: "चालू करा", btnPause: "थांबवा", locNeed: "स्थानिक जाहिराती पाहण्यासाठी लोकेशन चालू करा", locBtn: "लोकेशन चालू करा", locHow: "वरचे बटण दाबा. काही न झाल्यास वेब पत्त्याच्या डावीकडील खूण → Permissions → Location → Allow दाबा, मग पेज रीलोड करा.", widened: (n, r) => `${r} किमीच्या आत ${n} जाहिराती`, veryNear: "अगदी जवळ", badgeUpd: "नवीन किंमत", badgeNew: "नवीन", badgeCut: "किंमत कमी", newToday: n => `आजच्या नवीन (${n})`, noNewToday: "आज नवीन जाहिरात किंवा कमी केलेली किंमत नाही.", code: "mr", km: "किमी", tabAds: "जाहिराती", tabBul: "सूचना", notices: n => `${n} सूचना`, searchBul: "सूचना शोधा", noBul: "सध्या तुमच्या जवळ कोणतीही सूचना नाही.", posted: d => d < 1 ? "आज" : d === 1 ? "काल" : `${d} दिवसांपूर्वी` });
+Object.assign(T.gu, { btnPlay: "ચલાવો", btnPause: "રોકો", locNeed: "સ્થાનિક જાહેરાતો જોવા માટે લોકેશન ચાલુ કરો", locBtn: "લોકેશન ચાલુ કરો", locHow: "ઉપરનું બટન દબાવો. કંઈ ન થાય તો વેબ સરનામાની ડાબી બાજુના નિશાન → Permissions → Location → Allow દબાવો, પછી પેજ રીલોડ કરો.", widened: (n, r) => `${r} કિમીની અંદર ${n} જાહેરાતો`, veryNear: "ખૂબ નજીક", badgeUpd: "નવો ભાવ", badgeNew: "નવું", badgeCut: "ભાવ ઘટ્યો", newToday: n => `આજની નવી (${n})`, noNewToday: "આજે કોઈ નવી જાહેરાત કે ઘટેલો ભાવ નથી.", code: "gu", km: "કિમી", tabAds: "જાહેરાતો", tabBul: "સૂચના", notices: n => `${n} સૂચનાઓ`, searchBul: "સૂચના શોધો", noBul: "હાલમાં તમારી નજીક કોઈ સૂચના નથી.", posted: d => d < 1 ? "આજે" : d === 1 ? "ગઈકાલે" : `${d} દિવસ પહેલાં` });
 
 // A bulletin notice's text in a given language
 export function localizeBul(b, lang) {
@@ -406,7 +406,7 @@ export function hasBlockedWord(text) {
 // ---------- Services: suggestions for "What you do" + automatic icon ----------
 // [icon, English, Hindi, Marathi, Gujarati, match words]
 export const SERVICES = [
-  ["ti-baby-bottle", "Baby sitting / baby care", "बच्चों की देखभाल", "बाळाची काळजी", "બાળકની સંભાળ", "baby babysit nanny aaya creche daycare आया बच्चे बाळ બાળક"],
+  ["ti-baby-bottle", "Baby sitting / baby care", "बच्चों की देखभाल", "बाळाची काळजी", "બાળકની સંભાળ", "baby babysit nanny aaya creche daycare day care playschool आया बच्चे बाळ બાળક"],
   ["ti-chef-hat", "Cook", "कुक / खाना बनाने वाली", "स्वयंपाकी", "રસોઈયા", "cook chef rasoi स्वयंपाक રસોઈ"],
   ["ti-spray", "Cleaning / maid", "सफ़ाई / कामवाली बाई", "साफसफाई / मोलकरीण", "સફાઈ / કામવાળી", "maid cleaning clean bai kaamwali safai सफ़ाई सफाई मोलकरीण કામવાળી"],
   ["ti-wash-machine", "Laundry / ironing", "कपड़े धुलाई / प्रेस", "लॉन्ड्री / इस्त्री", "લોન્ડ્રી / ઇસ્ત્રી", "laundry iron ironing press dhobi धोबी इस्त्री ઇસ્ત્રી"],
@@ -447,7 +447,12 @@ export function serviceSuggestions(lang) {
   return out;
 }
 // Picks an icon from what the seller wrote; general shop icon if nothing matches
+// the "what you do" words decide first; the headline and name are used only if they find nothing
 export function autoIcon(...texts) {
+  for (let i = 1; i <= texts.length; i++) { const ic = iconFor(texts.slice(0, i)); if (ic) return ic; }
+  return "ti-building-store";
+}
+function iconFor(texts) {
   const t = " " + texts.filter(Boolean).join(" ").toLowerCase() + " ";
   for (const s of SERVICES) {
     const words = [s[1], s[2], s[3], s[4]].map(x => x.toLowerCase()).concat(s[5].toLowerCase().split(/\s+/));
@@ -457,5 +462,5 @@ export function autoIcon(...texts) {
       return t.includes(w);
     })) return s[0];
   }
-  return "ti-building-store";
+  return null;
 }
