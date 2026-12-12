@@ -113,6 +113,8 @@ button.sm{font-size:12.5px;padding:6px 9px}
     <div class="chips" id="chips"></div>
     <input id="lq" placeholder="Search name, area, phone" style="margin-bottom:10px">
     <button class="sm" id="cleanBtn" style="margin-bottom:10px">Privacy clean-up of old ads</button>
+    <button class="sm" id="testAdd" style="margin-bottom:10px">Add 25 test ads</button>
+    <button class="sm" id="testDel" style="margin-bottom:10px">Delete test ads</button>
     <div id="list"></div>
   </section>
 
@@ -347,7 +349,7 @@ function drawList() {
   const pend = list.filter(a => a.status === "pending");
   $("list").innerHTML = (pend.length ? `<div class="qbar"><input type="checkbox" class="ck" id="ckAll"><span style="font-size:13px">Select all (${pend.length})</span><button class="sm pri" id="apAll" style="margin-left:auto">Approve checked</button><button class="sm" id="rjAll">Reject checked</button></div>` : "") +
     (list.length ? list.map(a => `<div class="list-item">
-    <div class="row">${a.status === "pending" ? `<input type="checkbox" class="ck" data-ck="${esc(a.id)}">` : ""}<b>${esc(a.name)}</b><span class="pill s-${esc(a.status)}" style="margin-left:auto">${names[a.status] || esc(a.status)}</span></div>
+    <div class="row">${a.status === "pending" ? `<input type="checkbox" class="ck" data-ck="${esc(a.id)}">` : ""}<b>${esc(a.name)}</b>${a.test ? ` <span class="pill" style="background:#EEE;color:#555">TEST</span>` : ""}<span class="pill s-${esc(a.status)}" style="margin-left:auto">${names[a.status] || esc(a.status)}</span></div>
     ${a.status === "pending" ? `<div style="margin:8px 0">${cardHtml(a, null, T.en)}</div>` : `<div class="hint">${esc(a.what)} · ${esc(a.area)} · ${esc(a.priceText)}</div>`}
     <div class="hint">${esc(a.plan || "Free")}${a.planEnds ? " · ends " + esc(a.planEnds) : ""}${a.expiresAt ? " · expires " + esc(new Date(toMillis(a.expiresAt)).toLocaleDateString("en-IN")) : ""} · ${esc(LANGS[a.lang] || "")} · ${esc(a.phone)}</div>
     <div class="hint">${by(a)}${(a.reportCount || 0) > 0 ? ` · <b style="color:#A32D2D">${a.reportCount} reports${a.reportCount >= 5 ? " (hidden from customers)" : ""}</b>` : ""}</div>
@@ -383,6 +385,72 @@ function drawList() {
   }
 }
 $("lq").addEventListener("input", drawList);
+// ---------- test data: 25 sample ads around the My Kaarigar ad (for testing only) ----------
+const TEST_ADS = [
+  ["Sharma Tiffin Service", "Tiffin service", "Home-style veg lunch and dinner, delivered daily", "₹80 per meal", "home", "Gold", 0.3, { hi: { what: "टिफ़िन सेवा", headline: "घर जैसा शाकाहारी खाना, रोज़ घर पहुँचाया" } }],
+  ["Patel AC Repair", "AC repair and service", "AC gas filling, servicing and repair at your home", "Service from ₹499", "visit", "Silver", 0.8, { gu: { what: "એસી રિપેર અને સર્વિસ", headline: "ઘરે એસી ગેસ, સર્વિસ અને રિપેર" } }],
+  ["Sunita Beauty Parlour", "Beauty parlour", "Facial, threading, waxing and bridal makeup", "Facial ₹350", "shop", "Free", 1.2, null],
+  ["Raju Electrician", "Electrician", "Wiring, fan, light and switch repair, same day", "Call for rate", "visit", "Free", 0.5, { mr: { what: "इलेक्ट्रिशियन", headline: "वायरिंग, पंखा, लाईट दुरुस्ती, त्याच दिवशी" } }],
+  ["Fresh Fruits Corner", "Fruit shop", "Fresh seasonal fruits, home delivery above ₹300", "Mango ₹120/kg", "shop", "Free", 1.6, null],
+  ["Meena Tuition Classes", "Tuition", "Maths and Science for class 5 to 10, small batches", "₹1,500/month", "home", "Silver", 2.4, { hi: { what: "ट्यूशन क्लास", headline: "कक्षा 5 से 10 गणित और विज्ञान, छोटे बैच" } }],
+  ["Joseph Plumbing Works", "Plumber", "Leak repair, tap fitting, bathroom work", "Visit ₹200", "visit", "Free", 3.1, null],
+  ["Kavita Mehendi Art", "Mehendi artist", "Bridal and party mehendi at your home", "Starting ₹500", "visit", "Free", 2.0, null],
+  ["Ganesh Kirana Store", "Grocery store", "Daily groceries, free delivery in the society", "Rice from ₹55/kg", "shop", "Free", 0.9, null],
+  ["Little Stars Day Care", "Day care", "Safe day care for kids 1 to 6 years, meals included", "₹4,000/month", "home", "Gold", 1.9, null],
+  ["Anil Carpenter", "Carpenter", "Furniture repair, new cupboards and doors", "Rate as per work", "visit", "Free", 4.2, null],
+  ["Desai Pest Control", "Pest control", "Cockroach, termite and bed bug treatment", "1 BHK ₹999", "visit", "Free", 4.7, null],
+  ["Mumbai Cake House", "Cakes", "Birthday cakes made to order, eggless available", "₹450 per kg", "home", "Free", 1.1, { gu: { what: "કેક", headline: "ઓર્ડર પર બર્થડે કેક, ઈંડા વગરની પણ" } }],
+  ["Rekha Tailoring", "Tailor", "Blouse, kurti and alteration work, quick delivery", "Blouse ₹350", "home", "Free", 2.7, null],
+  ["Speed Laundry", "Laundry", "Wash, iron and dry clean, pickup and drop", "₹15 per piece", "shop", "Free", 3.5, null],
+  ["Vinod RO Water Service", "RO service", "RO purifier service, filter change, new RO", "Service ₹399", "visit", "Free", 2.2, null],
+  ["Yoga with Priya", "Yoga classes", "Morning yoga batch for women in the society hall", "₹800/month", "shop", "Free", 0.6, { mr: { what: "योग वर्ग", headline: "महिलांसाठी सकाळचा योग वर्ग, सोसायटी हॉलमध्ये" } }],
+  ["Shree Sai Mobile Repair", "Mobile repair", "Screen, battery and charging port repair", "Screen from ₹1,200", "shop", "Free", 1.4, null],
+  ["Ramesh Painter", "Painter", "Home painting, waterproofing, texture walls", "₹12 per sq ft", "visit", "Free", 3.8, null],
+  ["Aai's Pickles and Papad", "Homemade pickles", "Mango, lemon and mixed pickles, homemade", "₹200 per 500 g", "home", "Free", 2.9, null],
+  ["Sai Driving School", "Driving school", "Car driving lessons with licence help", "₹4,500 for 15 days", "shop", "Free", 4.4, null],
+  ["Nisha Baby Sitting", "Baby sitting", "Baby sitting at my home, trusted and caring", "₹150 per hour", "home", "Free", 0.2, null],
+  ["Far Away Sweets (test: 6 km)", "Sweet shop", "This ad is 6 km away and must NOT show", "₹600/kg", "shop", "Free", 6.0, null],
+  ["Far Away Gym (test: 7 km)", "Gym", "This ad is 7 km away and must NOT show", "₹1,000/month", "shop", "Free", 7.0, null],
+  ["Far Away Tutor (test: 9 km)", "Tuition", "This ad is 9 km away and must NOT show", "₹2,000/month", "home", "Free", 9.0, null]
+];
+async function addTestAds() {
+  const center = ads.find(a => typeof a.lat === "number" && a.status === "live" && !a.test);
+  if (!center) return toast("Need at least one live ad with a location first");
+  const b = $("testAdd"); b.disabled = true; b.textContent = "Adding…";
+  const now = Date.now(), DAY = 864e5;
+  try {
+    for (let i = 0; i < TEST_ADS.length; i++) {
+      const [name, what, headline, priceText, where, plan, distKm, tr] = TEST_ADS[i];
+      const ang = (i * 137.5) * Math.PI / 180;           // spread in all directions
+      const lat = round3(center.lat + (distKm / 111) * Math.cos(ang));
+      const lng = round3(center.lng + (distKm / (111 * Math.cos(center.lat * Math.PI / 180))) * Math.sin(ang));
+      const ageDays = i % 5 === 0 ? 0 : (i % 7) + 1;      // every 5th ad is new today
+      const d = { name, what, headline, priceText, area: "Test area " + (i + 1), keywords: what.toLowerCase(), icon: autoIcon(what, headline, name),
+        lang: "en", phone: "9860046593", lat, lng, where, status: "live", plan, repeats: repeatsFor(plan), verified: false, reportCount: 0,
+        tr: tr || {}, test: true, createdAt: F.Timestamp.fromMillis(now - ageDays * DAY), updatedAt: F.serverTimestamp(),
+        expiresAt: F.Timestamp.fromMillis(now + 30 * DAY) };
+      if (i === 3) { d.prevPrice = "₹300 per visit"; d.dropAt = F.serverTimestamp(); d.priceText = "₹200 per visit"; } // price cut
+      if (i === 8) { d.prevPrice = "Rice from ₹50/kg"; d.dropAt = F.serverTimestamp(); }                                  // price increase
+      await F.addDoc(F.collection(db, "ads"), d);
+    }
+    toast("25 test ads added"); loadAll();
+  } catch (e) { console.error(e); toast("Stopped: " + (e.code || "error")); }
+  b.disabled = false; b.textContent = "Add 25 test ads";
+}
+async function deleteTestAds() {
+  const b = $("testDel");
+  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to delete all test ads"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete test ads"; }, 4000); return; }
+  b.disabled = true;
+  try {
+    const snap = await F.getDocs(F.query(F.collection(db, "ads"), F.where("test", "==", true)));
+    for (const d of snap.docs) { await F.deleteDoc(d.ref); await markGone(d.id); }
+    toast(`${snap.docs.length} test ads deleted`); loadAll();
+  } catch (e) { console.error(e); toast("Stopped: " + (e.code || "error")); }
+  b.disabled = false; b.dataset.sure = ""; b.textContent = "Delete test ads";
+}
+$("testAdd").onclick = addTestAds;
+$("testDel").onclick = deleteTestAds;
+
 // one-time: round home locations, move seller emails and WhatsApp messages out of public ads
 $("cleanBtn").onclick = async () => {
   const b = $("cleanBtn"); b.disabled = true; b.textContent = "Cleaning…"; let n = 0;
