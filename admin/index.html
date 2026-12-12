@@ -112,6 +112,7 @@ button.sm{font-size:12.5px;padding:6px 9px}
   <section id="tab-list" hidden>
     <div class="chips" id="chips"></div>
     <input id="lq" placeholder="Search name, area, phone" style="margin-bottom:10px">
+    <button class="sm" id="cleanBtn" style="margin-bottom:10px">Privacy clean-up of old ads</button>
     <div id="list"></div>
   </section>
 
@@ -141,7 +142,7 @@ button.sm{font-size:12.5px;padding:6px 9px}
 
 <script type="module">
 import { firebaseConfig, adminEmail, isDemo } from "../firebase-config.js";
-import { WHERE, esc, cardHtml, CARD_CSS, ICONS, LANGS, SELLER_MSG, HEADLINE_IDEAS, parseLatLng, repeatsFor, toMillis, drawCardImage, T, localize, autoIcon, serviceSuggestions, isPriceCut } from "../shared.js";
+import { WHERE, esc, cardHtml, CARD_CSS, ICONS, LANGS, SELLER_MSG, HEADLINE_IDEAS, parseLatLng, repeatsFor, toMillis, drawCardImage, T, localize, autoIcon, serviceSuggestions, isPriceCut, round3 } from "../shared.js";
 
 const st = document.createElement("style"); st.textContent = CARD_CSS; document.head.appendChild(st);
 const $ = id => document.getElementById(id);
@@ -177,7 +178,7 @@ $("f-icon").addEventListener("change", () => { iconTouched = true; });
 const autoSetIcon = () => { if (!iconTouched) $("f-icon").value = autoIcon($("f-what").value, $("f-head").value, $("f-name").value, $("f-kw").value); };
 ["f-what", "f-head", "f-name", "f-kw"].forEach(id => $(id).addEventListener("input", () => { autoSetIcon(); preview(); }));
 $("f-icon").innerHTML = ICONS.map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
-let editId = null, editStatus = "draft", ads = [], reports = [], pvLang = "en", sellers = {};
+let editId = null, editStatus = "draft", ads = [], reports = [], pvLang = "en", sellers = {}, profiles = {}, notes = {};
 
 function readForm() {
   const ll = parseLatLng($("f-loc").value);
@@ -258,6 +259,8 @@ async function save(status) {
   const a = readForm();
   if (!check(a)) return null;
   const data = { ...a, status, updatedAt: F.serverTimestamp() };
+  const note = data.sellerMsg || ""; delete data.sellerMsg;
+  if (data.where !== "shop") { data.lat = round3(data.lat); data.lng = round3(data.lng); } // homes: about 100 m only
   try {
     if (editId) {
       const orig = ads.find(x => x.id === editId);
@@ -265,9 +268,11 @@ async function save(status) {
       const lastDrop = orig ? toMillis(orig.dropAt) : 0;
       if (orig && (orig.priceText || "").trim() !== a.priceText.trim() && (!lastDrop || Date.now() - lastDrop > 3 * 864e5)) { data.dropAt = F.serverTimestamp(); data.prevPrice = orig.priceText || ""; }
       else if (orig && (orig.priceText || "").trim() !== a.priceText.trim()) toast("Price saved · the 'new price' badge shows only once every 3 days");
-      await F.updateDoc(F.doc(db, "ads", editId), data);
+      if (orig && orig.ownerEmail !== undefined) data.ownerEmail = F.deleteField();
+      await F.updateDoc(F.doc(db, "ads", editId), { ...data, sellerMsg: F.deleteField() });
     }
     else { data.createdAt = F.serverTimestamp(); const r = await F.addDoc(F.collection(db, "ads"), data); editId = r.id; }
+    await F.setDoc(F.doc(db, "adNotes", editId), { sellerMsg: note });
     setStatus(status); await loadAll(); return a;
   } catch (e) { console.error(e); $("ferr").textContent = "Could not save. Check internet and Firestore rules."; return null; }
 }
@@ -310,9 +315,16 @@ $("bPub").onclick = async () => {
 
 // ---------- load + list ----------
 async function loadAll() {
-  const [s1, s2, s3] = await Promise.all([F.getDocs(F.collection(db, "ads")), F.getDocs(F.collection(db, "reports")), F.getDocs(F.collection(db, "sellers"))]);
+  const safe = p => p.catch(e => { console.warn(e); return { docs: [] }; });
+  const [s1, s2, s3, s4, s5] = await Promise.all([F.getDocs(F.collection(db, "ads")), F.getDocs(F.collection(db, "reports")), F.getDocs(F.collection(db, "sellers")),
+    safe(F.getDocs(F.collection(db, "profiles"))), safe(F.getDocs(F.collection(db, "adNotes")))]);
   sellers = {}; s3.docs.forEach(d => sellers[d.id] = d.data());
-  ads = s1.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => toMillis(y.updatedAt) - toMillis(x.updatedAt));
+  profiles = {}; s4.docs.forEach(d => profiles[d.id] = d.data());
+  notes = {}; s5.docs.forEach(d => notes[d.id] = d.data());
+  // seller email and the seller's WhatsApp message live in private records, not in the public ad
+  ads = s1.docs.map(d => { const a = { id: d.id, ...d.data() }; const n = notes[d.id], pr = a.ownerUid && profiles[a.ownerUid];
+    if (n && n.sellerMsg != null) a.sellerMsg = n.sellerMsg; if (pr && pr.email) a.ownerEmail = pr.email; return a; })
+    .sort((x, y) => toMillis(y.updatedAt) - toMillis(x.updatedAt));
   reports = s2.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => toMillis(y.createdAt) - toMillis(x.createdAt));
   $("mW").textContent = ads.filter(a => a.status === "waiting" || a.status === "pending").length;
   $("mL").textContent = ads.filter(a => a.status === "live").length;
@@ -332,14 +344,15 @@ function drawList() {
   const names = { draft: "Draft", waiting: "Waiting for YES", live: "Live", paused: "Paused", pending: "To approve", rejected: "Rejected" };
   const by = a => a.ownerUid && a.guest ? "Seller: no Gmail (phone account) · edits need approval" : a.ownerUid ? `Seller: ${esc(a.ownerEmail || "Google account")}${sellers[a.ownerUid] && sellers[a.ownerUid].trusted ? " · trusted" : ""}${sellers[a.ownerUid] && sellers[a.ownerUid].blocked ? " · BLOCKED" : ""}` : a.guest ? "Seller: no account (guest)" : "Posted by admin";
   const pend = list.filter(a => a.status === "pending");
-  $("list").innerHTML = (pend.length ? `<div class="qbar"><input type="checkbox" class="ck" id="ckAll"><span style="font-size:13px">Select all (${pend.length})</span><button class="sm pri" id="apAll" style="margin-left:auto">Approve checked</button></div>` : "") +
+  $("list").innerHTML = (pend.length ? `<div class="qbar"><input type="checkbox" class="ck" id="ckAll"><span style="font-size:13px">Select all (${pend.length})</span><button class="sm pri" id="apAll" style="margin-left:auto">Approve checked</button><button class="sm" id="rjAll">Reject checked</button></div>` : "") +
     (list.length ? list.map(a => `<div class="list-item">
     <div class="row">${a.status === "pending" ? `<input type="checkbox" class="ck" data-ck="${esc(a.id)}">` : ""}<b>${esc(a.name)}</b><span class="pill s-${esc(a.status)}" style="margin-left:auto">${names[a.status] || esc(a.status)}</span></div>
     ${a.status === "pending" ? `<div style="margin:8px 0">${cardHtml(a, null, T.en)}</div>` : `<div class="hint">${esc(a.what)} · ${esc(a.area)} · ${esc(a.priceText)}</div>`}
     <div class="hint">${esc(a.plan || "Free")}${a.planEnds ? " · ends " + esc(a.planEnds) : ""}${a.expiresAt ? " · expires " + esc(new Date(toMillis(a.expiresAt)).toLocaleDateString("en-IN")) : ""} · ${esc(LANGS[a.lang] || "")} · ${esc(a.phone)}</div>
-    <div class="hint">${by(a)}${(a.reportCount || 0) > 0 ? ` · <b style="color:#A32D2D">${a.reportCount} reports${a.reportCount >= 3 ? " (hidden from customers)" : ""}</b>` : ""}</div>
+    <div class="hint">${by(a)}${(a.reportCount || 0) > 0 ? ` · <b style="color:#A32D2D">${a.reportCount} reports${a.reportCount >= 5 ? " (hidden from customers)" : ""}</b>` : ""}</div>
     <div class="acts">
       ${a.status === "pending" ? `<button class="sm pri" data-a="approve" data-id="${esc(a.id)}">Approve</button><button class="sm" data-a="reject" data-id="${esc(a.id)}">Reject</button>` : ""}
+      ${a.status === "pending" && a.ownerUid && pend.filter(x => x.ownerUid === a.ownerUid).length > 1 ? `<button class="sm" data-a="rejseller" data-id="${esc(a.id)}">Reject all from this seller (${pend.filter(x => x.ownerUid === a.ownerUid).length})</button>` : ""}
       <button class="sm" data-a="edit" data-id="${esc(a.id)}">Edit</button>
       ${(a.reportCount || 0) > 0 ? `<button class="sm" data-a="clearrep" data-id="${esc(a.id)}">Clear reports</button>` : ""}
       ${a.ownerUid && !(sellers[a.ownerUid] && sellers[a.ownerUid].blocked) ? `<button class="sm" data-a="block" data-id="${esc(a.id)}">Block seller</button>` : ""}
@@ -353,6 +366,13 @@ function drawList() {
   $("list").querySelectorAll("[data-a]").forEach(b => b.onclick = () => listAction(b.dataset.a, b.dataset.id, b));
   if ($("ckAll")) {
     $("ckAll").onchange = () => $("list").querySelectorAll("[data-ck]").forEach(c => c.checked = $("ckAll").checked);
+    $("rjAll").onclick = async () => {
+      const ids = [...$("list").querySelectorAll("[data-ck]:checked")].map(c => c.dataset.ck);
+      if (!ids.length) return toast("Tick the ads to reject");
+      if ($("rjAll").dataset.sure !== "1") { $("rjAll").dataset.sure = "1"; $("rjAll").textContent = `Tap again to reject ${ids.length}`; return; }
+      for (const id of ids) await F.updateDoc(F.doc(db, "ads", id), { status: "rejected" });
+      toast(`${ids.length} rejected`); loadAll();
+    };
     $("apAll").onclick = async () => {
       const ids = [...$("list").querySelectorAll("[data-ck]:checked")].map(c => c.dataset.ck);
       if (!ids.length) return toast("Tick the ads to approve");
@@ -362,10 +382,32 @@ function drawList() {
   }
 }
 $("lq").addEventListener("input", drawList);
+// one-time: round home locations, move seller emails and WhatsApp messages out of public ads
+$("cleanBtn").onclick = async () => {
+  const b = $("cleanBtn"); b.disabled = true; b.textContent = "Cleaning…"; let n = 0;
+  try {
+    const snap = await F.getDocs(F.collection(db, "ads"));
+    for (const d of snap.docs) {
+      const a = d.data(), upd = {};
+      if (a.ownerEmail !== undefined) {
+        if (a.ownerEmail && a.ownerUid) await F.setDoc(F.doc(db, "profiles", a.ownerUid), { email: a.ownerEmail, updatedAt: F.serverTimestamp() }, { merge: true });
+        upd.ownerEmail = F.deleteField();
+      }
+      if (a.sellerMsg !== undefined) {
+        if (a.sellerMsg) await F.setDoc(F.doc(db, "adNotes", d.id), { sellerMsg: a.sellerMsg });
+        upd.sellerMsg = F.deleteField();
+      }
+      if (a.where !== "shop" && typeof a.lat === "number" && (round3(a.lat) !== a.lat || round3(a.lng) !== a.lng)) { upd.lat = round3(a.lat); upd.lng = round3(a.lng); }
+      if (Object.keys(upd).length) { await F.updateDoc(F.doc(db, "ads", d.id), upd); n++; }
+    }
+    toast(n ? `${n} ads cleaned` : "All ads are already clean");
+  } catch (e) { console.error(e); toast("Clean-up stopped: " + (e.code || "error")); }
+  b.disabled = false; b.textContent = "Privacy clean-up of old ads"; loadAll();
+};
 
 async function trustSeller(a) {
   if (!a.ownerUid || a.guest) return; // phone-only (guest) sellers are never auto-trusted
-  await F.setDoc(F.doc(db, "sellers", a.ownerUid), { trusted: true, email: a.ownerEmail || "" }, { merge: true });
+  await F.setDoc(F.doc(db, "sellers", a.ownerUid), { trusted: true }, { merge: true });
 }
 async function approve(a) {
   await F.updateDoc(F.doc(db, "ads", a.id), { status: "live", updatedAt: F.serverTimestamp() });
@@ -374,11 +416,17 @@ async function approve(a) {
 async function listAction(what, id, btn) {
   const a = ads.find(x => x.id === id); if (!a) return;
   if (what === "approve") { await approve(a); toast("Approved · live now"); loadAll(); return; }
+  if (what === "rejseller") {
+    const mine = ads.filter(x => x.ownerUid === a.ownerUid && x.status === "pending");
+    if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = `Tap again to reject ${mine.length}`; return; }
+    for (const x of mine) await F.updateDoc(F.doc(db, "ads", x.id), { status: "rejected" });
+    toast(`${mine.length} rejected`); loadAll(); return;
+  }
   if (what === "reject") { await F.updateDoc(F.doc(db, "ads", id), { status: "rejected" }); toast("Rejected"); loadAll(); return; }
   if (what === "clearrep") { await F.updateDoc(F.doc(db, "ads", id), { reportCount: 0 }); toast("Reports cleared"); loadAll(); return; }
   if (what === "block" || what === "unblock") {
     if (what === "block" && btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "Tap again to block"; setTimeout(() => { btn.dataset.sure = ""; btn.textContent = "Block seller"; }, 4000); return; }
-    await F.setDoc(F.doc(db, "sellers", a.ownerUid), { blocked: what === "block", email: a.ownerEmail || "" }, { merge: true });
+    await F.setDoc(F.doc(db, "sellers", a.ownerUid), { blocked: what === "block" }, { merge: true });
     if (what === "block") for (const x of ads.filter(x => x.ownerUid === a.ownerUid && x.status === "live")) await F.updateDoc(F.doc(db, "ads", x.id), { status: "paused" });
     toast(what === "block" ? "Seller blocked · ads paused" : "Seller unblocked"); loadAll(); return;
   }
