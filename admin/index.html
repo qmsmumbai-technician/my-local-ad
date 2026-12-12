@@ -273,6 +273,7 @@ async function save(status) {
     }
     else { data.createdAt = F.serverTimestamp(); const r = await F.addDoc(F.collection(db, "ads"), data); editId = r.id; }
     await F.setDoc(F.doc(db, "adNotes", editId), { sellerMsg: note });
+    if (status !== "live") await markGone(editId);
     setStatus(status); await loadAll(); return a;
   } catch (e) { console.error(e); $("ferr").textContent = "Could not save. Check internet and Firestore rules."; return null; }
 }
@@ -405,6 +406,21 @@ $("cleanBtn").onclick = async () => {
   b.disabled = false; b.textContent = "Privacy clean-up of old ads"; loadAll();
 };
 
+// tells customers' phones to drop an ad that is no longer live
+async function markGone(id) { try { await F.setDoc(F.doc(db, "gone", id), { at: F.serverTimestamp() }); } catch (e) { console.warn("gone", e); } }
+// views arrive as one record per customer visit; loaded once and counted for all ads
+let viewCache = null;
+async function weekViews(from) {
+  if (!viewCache || viewCache.from !== from || Date.now() - viewCache.at > 30 * 60e3) {
+    const counts = {};
+    try {
+      const snap = await F.getDocs(F.query(F.collection(db, "viewLogs"), F.where("date", ">=", from)));
+      snap.docs.forEach(d => (d.data().ids || []).forEach(i => counts[i] = (counts[i] || 0) + 1));
+    } catch (e) { console.warn(e); }
+    viewCache = { from, at: Date.now(), counts };
+  }
+  return viewCache.counts;
+}
 async function trustSeller(a) {
   if (!a.ownerUid || a.guest) return; // phone-only (guest) sellers are never auto-trusted
   await F.setDoc(F.doc(db, "sellers", a.ownerUid), { trusted: true }, { merge: true });
@@ -422,12 +438,12 @@ async function listAction(what, id, btn) {
     for (const x of mine) await F.updateDoc(F.doc(db, "ads", x.id), { status: "rejected" });
     toast(`${mine.length} rejected`); loadAll(); return;
   }
-  if (what === "reject") { await F.updateDoc(F.doc(db, "ads", id), { status: "rejected" }); toast("Rejected"); loadAll(); return; }
-  if (what === "clearrep") { await F.updateDoc(F.doc(db, "ads", id), { reportCount: 0 }); toast("Reports cleared"); loadAll(); return; }
+  if (what === "reject") { await F.updateDoc(F.doc(db, "ads", id), { status: "rejected", updatedAt: F.serverTimestamp() }); if (a.status === "live") await markGone(id); toast("Rejected"); loadAll(); return; }
+  if (what === "clearrep") { await F.updateDoc(F.doc(db, "ads", id), { reportCount: 0, updatedAt: F.serverTimestamp() }); toast("Reports cleared"); loadAll(); return; }
   if (what === "block" || what === "unblock") {
     if (what === "block" && btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "Tap again to block"; setTimeout(() => { btn.dataset.sure = ""; btn.textContent = "Block seller"; }, 4000); return; }
     await F.setDoc(F.doc(db, "sellers", a.ownerUid), { blocked: what === "block" }, { merge: true });
-    if (what === "block") for (const x of ads.filter(x => x.ownerUid === a.ownerUid && x.status === "live")) await F.updateDoc(F.doc(db, "ads", x.id), { status: "paused" });
+    if (what === "block") for (const x of ads.filter(x => x.ownerUid === a.ownerUid && x.status === "live")) { await F.updateDoc(F.doc(db, "ads", x.id), { status: "paused", updatedAt: F.serverTimestamp() }); await markGone(x.id); }
     toast(what === "block" ? "Seller blocked · ads paused" : "Seller unblocked"); loadAll(); return;
   }
   if (what === "move") {
@@ -450,16 +466,16 @@ async function listAction(what, id, btn) {
     return;
   }
   if (what === "edit") { editId = id; fillForm(a); setStatus(a.status || "draft"); showTab("form"); window.scrollTo(0, 0); }
-  if (what === "pause" || what === "resume") { await F.updateDoc(F.doc(db, "ads", id), { status: what === "pause" ? "paused" : "live" }); toast(what === "pause" ? "Paused" : "Live again"); loadAll(); }
+  if (what === "pause" || what === "resume") { await F.updateDoc(F.doc(db, "ads", id), { status: what === "pause" ? "paused" : "live", updatedAt: F.serverTimestamp() }); if (what === "pause") await markGone(id); toast(what === "pause" ? "Paused" : "Live again"); loadAll(); }
   if (what === "del") {
     if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "Tap again to delete"; setTimeout(() => { btn.dataset.sure = ""; btn.textContent = "Delete"; }, 4000); return; }
-    await F.deleteDoc(F.doc(db, "ads", id)); toast("Deleted"); if (editId === id) { editId = null; setStatus("draft"); } loadAll();
+    await F.deleteDoc(F.doc(db, "ads", id)); if (a.status === "live") await markGone(id); toast("Deleted"); if (editId === id) { editId = null; setStatus("draft"); } loadAll();
   }
   if (what === "stats") {
     const box = $("x-" + id); box.innerHTML = `<div class="hint">Loading…</div>`;
     const from = new Date(Date.now() + 5.5 * 36e5 - 6 * 864e5).toISOString().slice(0, 10);
     const snap = await F.getDocs(F.query(F.collection(db, "adStats"), F.where("adId", "==", id)));
-    let v = 0, c = 0, w = 0;
+    let v = (await weekViews(from))[id] || 0, c = 0, w = 0;
     snap.docs.forEach(d => { const s = d.data(); if (s.date >= from) { v += s.views || 0; c += s.calls || 0; w += s.whatsapps || 0; } });
     const msg = SELLER_MSG.weekly[a.lang || "hi"](a.name, v, c, w);
     box.innerHTML = `<div class="box">Seen ${v} · Calls ${c} · WhatsApp ${w}\n\n${esc(msg)}</div><div class="acts"><button class="sm" id="wk-${esc(id)}"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Send report to seller</button></div>`;
@@ -479,7 +495,7 @@ function drawReports() {
   }).join("") : `<div class="hint" style="font-size:14px">No reports. Good.</div>`;
   $("reps").querySelectorAll("[data-r]").forEach(b => b.onclick = async () => {
     const r = reports.find(x => x.id === b.dataset.id); if (!r) return;
-    if (b.dataset.r === "pause") { await F.updateDoc(F.doc(db, "ads", r.adId), { status: "paused" }); toast("Ad paused"); }
+    if (b.dataset.r === "pause") { await F.updateDoc(F.doc(db, "ads", r.adId), { status: "paused", updatedAt: F.serverTimestamp() }); await markGone(r.adId); toast("Ad paused"); }
     if (b.dataset.r === "edit") { listAction("edit", r.adId); return; }
     if (b.dataset.r === "dismiss") { await F.deleteDoc(F.doc(db, "reports", r.id)); toast("Report dismissed"); }
     loadAll();
