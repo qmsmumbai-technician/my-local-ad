@@ -38,7 +38,7 @@ export const T = {
     away: d => `${d} km away`, verified: "Verified seller", noAds: "No ads for that yet near you.", loading: "Loading ads…",
     chooseLang: "Choose your language", radius: "Show ads within", back: "Back", reportTitle: "Why are you reporting this ad?",
     reasons: ["Wrong price or details", "Fake or fraud", "Number not working", "Bad content"], reportThanks: "Thanks. We'll check this ad.",
-    waText: "Hi, I saw your ad on My Local AD.", locOff: "Location is off · showing all ads", cancel: "Cancel", demo: "Demo mode · sample ads"
+    waText: "Hi, I saw your ad on My Local AD.", locOff: "Location is off", cancel: "Cancel", demo: "Demo mode · sample ads"
   },
   hi: {
     near: "आपके पास", within: r => `${r} किमी के अंदर`, search: "कुछ भी खोजें: टिफ़िन, AC, कुर्ती",
@@ -47,7 +47,7 @@ export const T = {
     away: d => `${d} किमी दूर`, verified: "सत्यापित विक्रेता", noAds: "आपके पास अभी इसका कोई विज्ञापन नहीं है।", loading: "विज्ञापन लोड हो रहे हैं…",
     chooseLang: "अपनी भाषा चुनें", radius: "इतनी दूरी तक के विज्ञापन", back: "वापस", reportTitle: "शिकायत का कारण चुनें",
     reasons: ["गलत कीमत या जानकारी", "नकली या धोखा", "नंबर नहीं लग रहा", "गलत सामग्री"], reportThanks: "धन्यवाद। हम इस विज्ञापन की जांच करेंगे।",
-    waText: "नमस्ते, मैंने आपका विज्ञापन My Local AD पर देखा।", locOff: "लोकेशन बंद है · सभी विज्ञापन दिख रहे हैं", cancel: "रद्द करें", demo: "डेमो · नमूना विज्ञापन"
+    waText: "नमस्ते, मैंने आपका विज्ञापन My Local AD पर देखा।", locOff: "लोकेशन बंद है", cancel: "रद्द करें", demo: "डेमो · नमूना विज्ञापन"
   },
   mr: {
     near: "तुमच्या जवळ", within: r => `${r} किमीच्या आत`, search: "काहीही शोधा: टिफिन, AC, कुर्ती",
@@ -56,7 +56,7 @@ export const T = {
     away: d => `${d} किमी दूर`, verified: "पडताळलेला विक्रेता", noAds: "तुमच्या जवळ अजून याची जाहिरात नाही.", loading: "जाहिराती लोड होत आहेत…",
     chooseLang: "तुमची भाषा निवडा", radius: "इतक्या अंतरातील जाहिराती", back: "मागे", reportTitle: "तक्रारीचे कारण निवडा",
     reasons: ["चुकीची किंमत किंवा माहिती", "बनावट किंवा फसवणूक", "नंबर लागत नाही", "अयोग्य मजकूर"], reportThanks: "धन्यवाद. आम्ही ही जाहिरात तपासू.",
-    waText: "नमस्कार, मी तुमची जाहिरात My Local AD वर पाहिली.", locOff: "लोकेशन बंद आहे · सर्व जाहिराती दाखवत आहोत", cancel: "रद्द करा", demo: "डेमो · नमुना जाहिराती"
+    waText: "नमस्कार, मी तुमची जाहिरात My Local AD वर पाहिली.", locOff: "लोकेशन बंद आहे", cancel: "रद्द करा", demo: "डेमो · नमुना जाहिराती"
   },
   gu: {
     near: "તમારી નજીક", within: r => `${r} કિમીની અંદર`, search: "કંઈ પણ શોધો: ટિફિન, AC, કુર્તી",
@@ -65,15 +65,15 @@ export const T = {
     away: d => `${d} કિમી દૂર`, verified: "ચકાસાયેલ વેચનાર", noAds: "તમારી નજીક હજી આની કોઈ જાહેરાત નથી.", loading: "જાહેરાતો લોડ થઈ રહી છે…",
     chooseLang: "તમારી ભાષા પસંદ કરો", radius: "આટલા અંતર સુધીની જાહેરાતો", back: "પાછા", reportTitle: "ફરિયાદનું કારણ પસંદ કરો",
     reasons: ["ખોટી કિંમત અથવા માહિતી", "નકલી અથવા છેતરપિંડી", "નંબર લાગતો નથી", "અયોગ્ય સામગ્રી"], reportThanks: "આભાર. અમે આ જાહેરાત તપાસીશું.",
-    waText: "નમસ્તે, મેં તમારી જાહેરાત My Local AD પર જોઈ.", locOff: "લોકેશન બંધ છે · બધી જાહેરાતો બતાવીએ છીએ", cancel: "રદ કરો", demo: "ડેમો · નમૂના જાહેરાતો"
+    waText: "નમસ્તે, મેં તમારી જાહેરાત My Local AD પર જોઈ.", locOff: "લોકેશન બંધ છે", cancel: "રદ કરો", demo: "ડેમો · નમૂના જાહેરાતો"
   }
 };
 
 // Language code + "km" word + bulletin labels for each language
-Object.assign(T.en, { veryNear: "Very near", badgeUpd: "NEW PRICE", badgeNew: "NEW", badgeCut: "PRICE CUT", newToday: n => `New today (${n})`, noNewToday: "No new ads or price cuts today.", code: "en", km: "km", tabAds: "Ads", tabBul: "Bulletin", notices: n => `${n} notices`, searchBul: "Search notices", noBul: "No notices near you right now.", posted: d => d < 1 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago` });
-Object.assign(T.hi, { veryNear: "बहुत पास", badgeUpd: "नई कीमत", badgeNew: "नया", badgeCut: "कीमत घटी", newToday: n => `आज के नए (${n})`, noNewToday: "आज कोई नया विज्ञापन या घटी कीमत नहीं।", code: "hi", km: "किमी", tabAds: "विज्ञापन", tabBul: "सूचना", notices: n => `${n} सूचनाएं`, searchBul: "सूचना खोजें", noBul: "अभी आपके पास कोई सूचना नहीं है।", posted: d => d < 1 ? "आज" : d === 1 ? "कल" : `${d} दिन पहले` });
-Object.assign(T.mr, { veryNear: "अगदी जवळ", badgeUpd: "नवीन किंमत", badgeNew: "नवीन", badgeCut: "किंमत कमी", newToday: n => `आजच्या नवीन (${n})`, noNewToday: "आज नवीन जाहिरात किंवा कमी केलेली किंमत नाही.", code: "mr", km: "किमी", tabAds: "जाहिराती", tabBul: "सूचना", notices: n => `${n} सूचना`, searchBul: "सूचना शोधा", noBul: "सध्या तुमच्या जवळ कोणतीही सूचना नाही.", posted: d => d < 1 ? "आज" : d === 1 ? "काल" : `${d} दिवसांपूर्वी` });
-Object.assign(T.gu, { veryNear: "ખૂબ નજીક", badgeUpd: "નવો ભાવ", badgeNew: "નવું", badgeCut: "ભાવ ઘટ્યો", newToday: n => `આજની નવી (${n})`, noNewToday: "આજે કોઈ નવી જાહેરાત કે ઘટેલો ભાવ નથી.", code: "gu", km: "કિમી", tabAds: "જાહેરાતો", tabBul: "સૂચના", notices: n => `${n} સૂચનાઓ`, searchBul: "સૂચના શોધો", noBul: "હાલમાં તમારી નજીક કોઈ સૂચના નથી.", posted: d => d < 1 ? "આજે" : d === 1 ? "ગઈકાલે" : `${d} દિવસ પહેલાં` });
+Object.assign(T.en, { locNeed: "To see local ads, turn on location", locBtn: "Turn on location", locHow: "Tap the button above. If nothing happens, tap the icon left of the web address → Permissions → Location → Allow, then reload the page.", widened: (n, r) => `${n} ads within ${r} km`, veryNear: "Very near", badgeUpd: "NEW PRICE", badgeNew: "NEW", badgeCut: "PRICE CUT", newToday: n => `New today (${n})`, noNewToday: "No new ads or price cuts today.", code: "en", km: "km", tabAds: "Ads", tabBul: "Bulletin", notices: n => `${n} notices`, searchBul: "Search notices", noBul: "No notices near you right now.", posted: d => d < 1 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago` });
+Object.assign(T.hi, { locNeed: "स्थानीय विज्ञापन देखने के लिए लोकेशन चालू करें", locBtn: "लोकेशन चालू करें", locHow: "ऊपर का बटन दबाएँ। कुछ न हो तो वेब पते के बाईं ओर के निशान → Permissions → Location → Allow दबाएँ, फिर पेज रीलोड करें।", widened: (n, r) => `${r} किमी के अंदर ${n} विज्ञापन`, veryNear: "बहुत पास", badgeUpd: "नई कीमत", badgeNew: "नया", badgeCut: "कीमत घटी", newToday: n => `आज के नए (${n})`, noNewToday: "आज कोई नया विज्ञापन या घटी कीमत नहीं।", code: "hi", km: "किमी", tabAds: "विज्ञापन", tabBul: "सूचना", notices: n => `${n} सूचनाएं`, searchBul: "सूचना खोजें", noBul: "अभी आपके पास कोई सूचना नहीं है।", posted: d => d < 1 ? "आज" : d === 1 ? "कल" : `${d} दिन पहले` });
+Object.assign(T.mr, { locNeed: "स्थानिक जाहिराती पाहण्यासाठी लोकेशन चालू करा", locBtn: "लोकेशन चालू करा", locHow: "वरचे बटण दाबा. काही न झाल्यास वेब पत्त्याच्या डावीकडील खूण → Permissions → Location → Allow दाबा, मग पेज रीलोड करा.", widened: (n, r) => `${r} किमीच्या आत ${n} जाहिराती`, veryNear: "अगदी जवळ", badgeUpd: "नवीन किंमत", badgeNew: "नवीन", badgeCut: "किंमत कमी", newToday: n => `आजच्या नवीन (${n})`, noNewToday: "आज नवीन जाहिरात किंवा कमी केलेली किंमत नाही.", code: "mr", km: "किमी", tabAds: "जाहिराती", tabBul: "सूचना", notices: n => `${n} सूचना`, searchBul: "सूचना शोधा", noBul: "सध्या तुमच्या जवळ कोणतीही सूचना नाही.", posted: d => d < 1 ? "आज" : d === 1 ? "काल" : `${d} दिवसांपूर्वी` });
+Object.assign(T.gu, { locNeed: "સ્થાનિક જાહેરાતો જોવા માટે લોકેશન ચાલુ કરો", locBtn: "લોકેશન ચાલુ કરો", locHow: "ઉપરનું બટન દબાવો. કંઈ ન થાય તો વેબ સરનામાની ડાબી બાજુના નિશાન → Permissions → Location → Allow દબાવો, પછી પેજ રીલોડ કરો.", widened: (n, r) => `${r} કિમીની અંદર ${n} જાહેરાતો`, veryNear: "ખૂબ નજીક", badgeUpd: "નવો ભાવ", badgeNew: "નવું", badgeCut: "ભાવ ઘટ્યો", newToday: n => `આજની નવી (${n})`, noNewToday: "આજે કોઈ નવી જાહેરાત કે ઘટેલો ભાવ નથી.", code: "gu", km: "કિમી", tabAds: "જાહેરાતો", tabBul: "સૂચના", notices: n => `${n} સૂચનાઓ`, searchBul: "સૂચના શોધો", noBul: "હાલમાં તમારી નજીક કોઈ સૂચના નથી.", posted: d => d < 1 ? "આજે" : d === 1 ? "ગઈકાલે" : `${d} દિવસ પહેલાં` });
 
 // A bulletin notice's text in a given language
 export function localizeBul(b, lang) {

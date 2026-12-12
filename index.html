@@ -117,7 +117,11 @@ const store = {
   set(k, v) { try { localStorage.setItem("mla_" + k, JSON.stringify(v)); } catch {} }
 };
 let lang = store.get("lang", null);
-let radius = store.get("radius", 5);
+// local only: ads are shown within 2 to 5 km, never further
+const RANGES = [2, 3, 4, 5], MAX_KM = 5;
+const radiusPicked = store.get("radius", null) != null;   // a customer who chose a range keeps it
+let radius = Math.min(MAX_KM, Math.max(2, Math.round(store.get("radius", 2)) || 2));
+let effR = radius, radiusPickedNow = false;                                       // range actually used (widened when few ads near)
 let me = store.get("loc", null);        // {lat,lng}
 let locOff = false;
 
@@ -249,7 +253,12 @@ function dist(a) { return me && typeof a.lat === "number" ? km(me.lat, me.lng, a
 let todayOnly = false, newCount = 0;
 function visibleAds() {
   const words = $("q").value.toLowerCase().split(/\s+/).filter(w => w.length > 1);
-  let list = ads.map(a => ({ a, d: dist(a) })).filter(o => locOff || o.d == null || o.d <= radius);
+  const all = ads.map(a => ({ a, d: dist(a) }));
+  const inR = r => all.filter(o => o.d == null || o.d <= r);
+  effR = radius;
+  let list = inR(effR);
+  // starting at 2 km: if fewer than 4 ads are that close, widen step by step, up to 5 km
+  if (!radiusPicked && !radiusPickedNow && !locOff) while (list.length < 4 && effR < MAX_KM) { effR++; list = inR(effR); }
   newCount = list.filter(o => isNewToday(o.a)).length;
   if (todayOnly) list = list.filter(o => isNewToday(o.a));
   if (words.length) {
@@ -316,13 +325,32 @@ function fill() {
     y -= shift; if (drag) drag.yy -= shift;
   }
 }
+// no location, no ads: this is a local app
+function locScreen() {
+  const t = T[lang];
+  return `<div class="msg"><i class="ti ti-map-pin-off" style="font-size:40px;color:#C2410C" aria-hidden="true"></i>
+    <div style="font-weight:700;font-size:17px;color:#9A3412;margin:8px 0 14px">${esc(t.locNeed)}</div>
+    <button class="fab" data-loc="1" style="max-width:260px;margin:0 auto 14px"><i class="ti ti-current-location" aria-hidden="true"></i> ${esc(t.locBtn)}</button>
+    <div style="font-size:13px">${esc(t.locHow)}</div></div>`;
+}
+document.addEventListener("click", async e => {
+  const hit = (e.clientX || e.clientY) ? document.elementFromPoint(e.clientX, e.clientY) || e.target : e.target;
+  const b = hit.closest && hit.closest("[data-loc]"); if (!b) return;
+  b.disabled = true;
+  const pos = await getLocation();
+  b.disabled = false;
+  if (pos) { me = pos; store.set("loc", me); locOff = false; applyLang(); render(); updateBadge(); if (tab === "bul") renderBul(); }
+});
 function render() {
   const t = T[lang];
+  if (locOff) { track.querySelectorAll(".ad").forEach(el => io.unobserve(el)); track.innerHTML = locScreen(); track.style.transform = "translateY(0)"; y = 0;
+    slots = []; autoScroll = false; vp.style.overflowY = "auto"; vp.style.touchAction = "pan-y"; $("cnt").textContent = ""; $("newBtn").textContent = t.newToday(0); return; }
   const { list, searching } = visibleAds();
   distOf = {}; list.forEach(o => distOf[o.a.id] = o.d);
   track.querySelectorAll(".ad").forEach(el => io.unobserve(el));
   track.innerHTML = ""; y = 0; track.style.transform = "translateY(0)";
-  $("cnt").textContent = searching ? t.matching(list.length) : t.adsNear(list.length);
+  $("cnt").textContent = searching ? t.matching(list.length) : effR !== radius ? t.widened(list.length, effR) : t.adsNear(list.length);
+  if ($("rad").value != effR && !locOff) $("rad").value = effR;
   $("newBtn").textContent = t.newToday(newCount); $("newBtn").classList.toggle("on", todayOnly);
   if (!list.length) { vp.style.overflowY = "auto"; vp.style.touchAction = "pan-y"; track.innerHTML = `<div class="msg">${esc(todayOnly ? t.noNewToday : searching ? t.noAds : t.noAdsYet)}</div>`; slots = []; autoScroll = false; return; }
   slots = makeSlots(list, searching); slotIx = 0;
@@ -468,11 +496,11 @@ function applyLang() {
   $("fabT").textContent = (PT[lang] || PT.en).btn;
   $("tabAt").textContent = t.tabAds; $("tabBt").textContent = t.tabBul;
   $("locTxt").textContent = locOff ? t.locOff : t.near;
-  $("rad").innerHTML = [2, 5, 10, 20].map(r => `<option value="${r}" ${r === radius ? "selected" : ""}>${esc(t.within(r))}</option>`).join("");
+  $("rad").innerHTML = RANGES.map(r => `<option value="${r}" ${r === effR ? "selected" : ""}>${esc(t.within(r))}</option>`).join("");
   $("rad").style.display = locOff ? "none" : "";
   $("demo").textContent = t.demo;
 }
-$("rad").onchange = () => { radius = +$("rad").value; store.set("radius", radius); refresh(); updateBadge(); };
+$("rad").onchange = () => { radius = Math.min(MAX_KM, +$("rad").value); store.set("radius", radius); radiusPickedNow = true; refresh(); updateBadge(); };
 $("q").addEventListener("input", () => { $("clr").style.display = $("q").value ? "block" : "none"; refresh(); });
 $("clr").onclick = () => { $("q").value = ""; $("clr").style.display = "none"; refresh(); };
 
@@ -491,7 +519,7 @@ function setTab(t) {
 }
 $("tabA").onclick = () => setTab("ads");
 $("tabB").onclick = () => setTab("bul");
-function nearBuls() { return buls.filter(b => locOff || !me || typeof b.lat !== "number" || km(me.lat, me.lng, b.lat, b.lng) <= Math.max(radius, 5)); }
+function nearBuls() { if (locOff || !me) return []; return buls.filter(b => typeof b.lat !== "number" || km(me.lat, me.lng, b.lat, b.lng) <= MAX_KM); }
 function updateBadge() {
   const seenAt = store.get("bulSeen", 0);
   const n = nearBuls().filter(b => b.createdMs > seenAt).length;
@@ -500,6 +528,7 @@ function updateBadge() {
 function renderBul() {
   const t = T[lang];
   const words = $("q").value.toLowerCase().split(/\s+/).filter(w => w.length > 1);
+  if (locOff) { $("cnt").textContent = ""; $("bl").innerHTML = locScreen(); return; }
   let list = nearBuls().slice().sort((a, b) => b.createdMs - a.createdMs);
   if (words.length) list = list.filter(b => { const s = bulSearchText(b); return words.some(w => s.includes(w)); });
   $("cnt").textContent = t.notices(list.length);
