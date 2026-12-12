@@ -302,7 +302,7 @@ export function drawCardImage(ad) {
 // ---------- "Post your ad" screen labels ----------
 export const PT = {
   en: {
-    photoLbl: "Photo (optional)", photoAdd: "Take photo", photoChange: "Take again", photoRemove: "Remove photo", photoNote: "Take a photo of your product with the camera. We check it before it shows.",
+    photoLbl: "Photo (optional)", photoAdd: "Take photo", photoChange: "Take again", photoRemove: "Remove photo", photoNote: "Take a photo with the camera or choose one from your gallery. We check it before it shows.", photoGallery: "From gallery",
     lostLink: "Changed your phone and lost your ads? Tap here",
     codeLabel: "Your phone code", codeNote: "Send this code and your ad name to us on WhatsApp (9860046593). We will bring your ads to this phone.", priceHint: "Changing the price shows your ad as new again, once every 3 days.",
     phoneOnly: "Your ads are saved on this phone. To edit them later, open \"Post your ad\" on this same phone. Every change is checked by us before it goes live.",
@@ -326,7 +326,7 @@ export const PT = {
     guestLimit: "You've sent 3 ads today. Please try again tomorrow or contact us."
   },
   hi: {
-    photoLbl: "फ़ोटो (ज़रूरी नहीं)", photoAdd: "फ़ोटो खींचें", photoChange: "फिर से खींचें", photoRemove: "फ़ोटो हटाएँ", photoNote: "कैमरे से अपने सामान की फ़ोटो खींचें। दिखने से पहले हम उसकी जांच करेंगे।",
+    photoLbl: "फ़ोटो (ज़रूरी नहीं)", photoAdd: "फ़ोटो खींचें", photoChange: "फिर से खींचें", photoRemove: "फ़ोटो हटाएँ", photoNote: "कैमरे से फ़ोटो खींचें या गैलरी से चुनें। दिखने से पहले हम उसकी जांच करेंगे।", photoGallery: "गैलरी से",
     lostLink: "फ़ोन बदला और विज्ञापन नहीं दिख रहे? यहाँ दबाएँ",
     codeLabel: "आपका फ़ोन कोड", codeNote: "यह कोड और अपने विज्ञापन का नाम हमें WhatsApp (9860046593) पर भेजें। हम आपके विज्ञापन इस फ़ोन पर ले आएँगे।", priceHint: "कीमत बदलने पर आपका विज्ञापन फिर से नया दिखेगा, 3 दिन में एक बार।",
     phoneOnly: "आपके विज्ञापन इसी फ़ोन में सेव हैं। बाद में बदलने के लिए इसी फ़ोन पर \"विज्ञापन डालें\" खोलें। हर बदलाव हम जांचकर चालू करेंगे।",
@@ -350,7 +350,7 @@ export const PT = {
     guestLimit: "आज आप 3 विज्ञापन भेज चुके हैं। कल फिर कोशिश करें या हमसे संपर्क करें।"
   },
   mr: {
-    photoLbl: "फोटो (ऐच्छिक)", photoAdd: "फोटो काढा", photoChange: "पुन्हा काढा", photoRemove: "फोटो हटवा", photoNote: "कॅमेऱ्याने तुमच्या वस्तूचा फोटो काढा. दिसण्यापूर्वी आम्ही तो तपासू.",
+    photoLbl: "फोटो (ऐच्छिक)", photoAdd: "फोटो काढा", photoChange: "पुन्हा काढा", photoRemove: "फोटो हटवा", photoNote: "कॅमेऱ्याने फोटो काढा किंवा गॅलरीमधून निवडा. दिसण्यापूर्वी आम्ही तो तपासू.", photoGallery: "गॅलरीमधून",
     lostLink: "फोन बदलला आणि जाहिराती दिसत नाहीत? इथे दाबा",
     codeLabel: "तुमचा फोन कोड", codeNote: "हा कोड आणि तुमच्या जाहिरातीचे नाव आम्हाला WhatsApp (9860046593) वर पाठवा. आम्ही तुमच्या जाहिराती या फोनवर आणू.", priceHint: "किंमत बदलल्यावर तुमची जाहिरात पुन्हा नवीन दिसेल, 3 दिवसांतून एकदा.",
     phoneOnly: "तुमच्या जाहिराती याच फोनमध्ये सेव्ह आहेत. नंतर बदल करण्यासाठी याच फोनवर \"जाहिरात टाका\" उघडा. प्रत्येक बदल आम्ही तपासून सुरू करू.",
@@ -374,7 +374,7 @@ export const PT = {
     guestLimit: "आज तुम्ही 3 जाहिराती पाठवल्या आहेत. उद्या पुन्हा प्रयत्न करा किंवा आमच्याशी संपर्क करा."
   },
   gu: {
-    photoLbl: "ફોટો (મરજિયાત)", photoAdd: "ફોટો પાડો", photoChange: "ફરી પાડો", photoRemove: "ફોટો કાઢો", photoNote: "કેમેરાથી તમારી વસ્તુનો ફોટો પાડો. દેખાય તે પહેલાં અમે તેને તપાસીશું.",
+    photoLbl: "ફોટો (મરજિયાત)", photoAdd: "ફોટો પાડો", photoChange: "ફરી પાડો", photoRemove: "ફોટો કાઢો", photoNote: "કેમેરાથી ફોટો પાડો અથવા ગેલેરીમાંથી પસંદ કરો. દેખાય તે પહેલાં અમે તેને તપાસીશું.", photoGallery: "ગેલેરીમાંથી",
     lostLink: "ફોન બદલ્યો અને જાહેરાતો દેખાતી નથી? અહીં દબાવો",
     codeLabel: "તમારો ફોન કોડ", codeNote: "આ કોડ અને તમારી જાહેરાતનું નામ અમને WhatsApp (9860046593) પર મોકલો. અમે તમારી જાહેરાતો આ ફોન પર લાવીશું.", priceHint: "કિંમત બદલવાથી તમારી જાહેરાત ફરી નવી દેખાશે, 3 દિવસમાં એક વાર.",
     phoneOnly: "તમારી જાહેરાતો આ જ ફોનમાં સેવ છે. પછી બદલવા માટે આ જ ફોન પર \"જાહેરાત મૂકો\" ખોલો. દરેક ફેરફાર અમે તપાસીને ચાલુ કરીશું.",

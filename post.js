@@ -132,9 +132,12 @@ function drawPhotoBox() {
   const shown = photoNew || (photoRemove ? null : photoOld);
   box2.innerHTML = `${shown ? `<img src="${shown}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px">` : ""}
     <div class="row" style="gap:6px"><button class="b bw" id="phPick" type="button" style="flex:1;padding:9px 0"><i class="ti ti-camera" aria-hidden="true" style="font-size:18px"></i> ${esc(shown ? p.photoChange : p.photoAdd)}</button>
-    ${shown ? `<button class="b bw" id="phDel" type="button" style="flex:1;padding:9px 0"><i class="ti ti-trash" aria-hidden="true"></i> ${esc(p.photoRemove)}</button>` : ""}</div>
+    <button class="b bw" id="phGal" type="button" style="flex:1;padding:9px 0"><i class="ti ti-photo" aria-hidden="true" style="font-size:18px"></i> ${esc(p.photoGallery)}</button></div>
+    ${shown ? `<button class="b bw" id="phDel" type="button" style="width:100%;padding:8px 0;margin-top:6px"><i class="ti ti-trash" aria-hidden="true"></i> ${esc(p.photoRemove)}</button>` : ""}
     <div class="hint2" style="margin-top:4px">${esc(p.photoNote)}</div>`;
-  $("phPick").onclick = async () => { const d = await pickPhoto(C.lang, { camera: true }); if (d) { photoNew = d; photoRemove = false; drawPhotoBox(); const pv = $("pPrev"); if (pv) $("f-name").dispatchEvent(new Event("input")); } };
+  const use = d => { if (d) { photoNew = d; photoRemove = false; drawPhotoBox(); $("f-name").dispatchEvent(new Event("input")); } };
+  $("phPick").onclick = async () => use(await pickPhoto(C.lang, { camera: true }));
+  $("phGal").onclick = async () => use(await pickPhoto(C.lang));
   if ($("phDel")) $("phDel").onclick = () => { photoNew = null; photoRemove = true; drawPhotoBox(); $("f-name").dispatchEvent(new Event("input")); };
 }
 
