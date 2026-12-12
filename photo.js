@@ -10,10 +10,12 @@ const L = {
 };
 
 // Opens the phone's photo picker, then the frame tool. Resolves with a JPEG data URL, or null if cancelled.
-export function pickPhoto(lang = "en") {
+// camera: true opens the phone camera straight away (sellers photograph the real product)
+export function pickPhoto(lang = "en", opts = {}) {
   return new Promise(resolve => {
     const inp = document.createElement("input");
     inp.type = "file"; inp.accept = "image/*";
+    if (opts.camera) inp.setAttribute("capture", "environment");
     inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return resolve(null); openFrame(f, lang).then(resolve); };
     inp.click();
   });

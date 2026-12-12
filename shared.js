@@ -228,11 +228,11 @@ export const toMillis = t => t ? (typeof t.toMillis === "function" ? t.toMillis(
 // The ad card as customers see it
 export function cardHtml(ad0, distKm, t) {
   const ad = { ...ad0, ...localize(ad0, t.code || "en") };
-  const tag = esc(ad.area) + (distKm != null ? ` · ${esc(distTxt(distKm, t))}` : "");
+  const tag = [ad.area ? esc(ad.area) : "", distKm != null ? esc(distTxt(distKm, t)) : ""].filter(Boolean).join(" · ");
   return `<div class="ad" data-id="${esc(ad.id)}">
   <div class="hd"><div class="ic"><i class="ti ${esc(ad.icon === "ti-baby-carriage" ? "ti-baby-bottle" : (ad.icon || "ti-building-store"))}" aria-hidden="true"></i></div>
     <div class="hdt"><div class="nm">${esc(ad.name)}${ad0.hasPhoto ? ` <i class="ti ti-camera" style="font-size:.85em;opacity:.8" aria-label="Has photo"></i>` : ""}</div>${ad.what ? `<div class="wt">${esc(ad.what)}</div>` : ""}${WHERE[ad.where] ? `<div class="wt wh"><i class="ti ${WHERE[ad.where].icon}" aria-hidden="true"></i> ${esc(whereLabel(ad.where, t.code || "en"))}</div>` : ""}</div>
-    <span class="tag">${tag}</span></div>
+    ${tag ? `<span class="tag">${tag}</span>` : ""}</div>
   <div class="bd"><div class="bl">${within(ad0.dropAt, 24) ? (isPriceCut(ad0.prevPrice, ad0.priceText) ? `<span class="bdg cut">${esc(t.badgeCut || "PRICE CUT")}</span>` : `<span class="bdg upd">${esc(t.badgeUpd || "NEW PRICE")}</span>`) : within(ad0.createdAt, 24) ? `<span class="bdg">${esc(t.badgeNew || "NEW")}</span>` : ""}<div class="hl">${esc(ad.headline)}</div>
     ${ad0.prevPrice && within(ad0.dropAt, 7 * 24) && isPriceCut(ad0.prevPrice, ad0.priceText) ? `<div class="old">${esc(ad0.prevPrice)}</div>` : ""}<div class="pr">${esc(ad.priceText)}</div></div>
     <div class="bt"><button class="b bc" data-act="call"><i class="ti ti-phone" aria-hidden="true"></i> ${esc(t.call)}</button>
@@ -302,7 +302,7 @@ export function drawCardImage(ad) {
 // ---------- "Post your ad" screen labels ----------
 export const PT = {
   en: {
-    photoLbl: "Photo (optional)", photoAdd: "Add photo", photoChange: "Change photo", photoRemove: "Remove photo", photoNote: "A new photo is checked by us before it shows.",
+    photoLbl: "Photo (optional)", photoAdd: "Take photo", photoChange: "Take again", photoRemove: "Remove photo", photoNote: "Take a photo of your product with the camera. We check it before it shows.",
     lostLink: "Changed your phone and lost your ads? Tap here",
     codeLabel: "Your phone code", codeNote: "Send this code and your ad name to us on WhatsApp (9860046593). We will bring your ads to this phone.", priceHint: "Changing the price shows your ad as new again, once every 3 days.",
     phoneOnly: "Your ads are saved on this phone. To edit them later, open \"Post your ad\" on this same phone. Every change is checked by us before it goes live.",
@@ -311,7 +311,7 @@ export const PT = {
     google: "Sign in with Google", googleNote: "You can edit your own ads later. After your first ad is approved, new ads go live at once.",
     guest: "Post without account", guestNote: "No Gmail needed. We check every ad before it goes live. You can edit it later from this same phone.",
     myAds: "My ads", newAd: "New ad", signedAs: "Signed in as", signOut: "Sign out",
-    fName: "Shop name or your name *", fWhat: "What you do (e.g. Baby sitting, Tiffin, Tailor)", fPhone: "Your mobile number *", fArea: "Area name *",
+    fName: "Shop name or your name *", fWhat: "What you do or sell (optional, e.g. Tiffin, Old TV)", fPhone: "Your mobile number *", fArea: "Area name (optional)",
     fLoc: "Shop location *", useLoc: "Use my location", locSet: "Location set", locFail: "Couldn't get location. Allow location and try again.",
     fPrice: "Price * (e.g. ₹349 each, Starting ₹500, Call for price)", fHead: "Headline * (one line about your offer)",
     fKw: "Search words (optional, e.g. tiffin, dabba)", fIcon: "Icon", preview: "Preview", submit: "Post ad", save: "Save changes",
@@ -326,7 +326,7 @@ export const PT = {
     guestLimit: "You've sent 3 ads today. Please try again tomorrow or contact us."
   },
   hi: {
-    photoLbl: "फ़ोटो (ज़रूरी नहीं)", photoAdd: "फ़ोटो जोड़ें", photoChange: "फ़ोटो बदलें", photoRemove: "फ़ोटो हटाएँ", photoNote: "नई फ़ोटो दिखने से पहले हम उसकी जांच करेंगे।",
+    photoLbl: "फ़ोटो (ज़रूरी नहीं)", photoAdd: "फ़ोटो खींचें", photoChange: "फिर से खींचें", photoRemove: "फ़ोटो हटाएँ", photoNote: "कैमरे से अपने सामान की फ़ोटो खींचें। दिखने से पहले हम उसकी जांच करेंगे।",
     lostLink: "फ़ोन बदला और विज्ञापन नहीं दिख रहे? यहाँ दबाएँ",
     codeLabel: "आपका फ़ोन कोड", codeNote: "यह कोड और अपने विज्ञापन का नाम हमें WhatsApp (9860046593) पर भेजें। हम आपके विज्ञापन इस फ़ोन पर ले आएँगे।", priceHint: "कीमत बदलने पर आपका विज्ञापन फिर से नया दिखेगा, 3 दिन में एक बार।",
     phoneOnly: "आपके विज्ञापन इसी फ़ोन में सेव हैं। बाद में बदलने के लिए इसी फ़ोन पर \"विज्ञापन डालें\" खोलें। हर बदलाव हम जांचकर चालू करेंगे।",
@@ -335,7 +335,7 @@ export const PT = {
     google: "Google से साइन इन करें", googleNote: "आप बाद में अपना विज्ञापन खुद बदल सकेंगे। पहला विज्ञापन मंज़ूर होने के बाद नए विज्ञापन तुरंत चालू होंगे।",
     guest: "बिना अकाउंट के डालें", guestNote: "Gmail की ज़रूरत नहीं। हर विज्ञापन हम जांचकर चालू करेंगे। बाद में इसी फ़ोन से बदल सकते हैं।",
     myAds: "मेरे विज्ञापन", newAd: "नया विज्ञापन", signedAs: "साइन इन:", signOut: "साइन आउट",
-    fName: "दुकान का नाम या आपका नाम *", fWhat: "आप क्या करते हैं (जैसे बच्चों की देखभाल, टिफ़िन, दर्जी)", fPhone: "आपका मोबाइल नंबर *", fArea: "इलाके का नाम *",
+    fName: "दुकान का नाम या आपका नाम *", fWhat: "आप क्या करते या बेचते हैं (ज़रूरी नहीं, जैसे टिफ़िन, पुराना टीवी)", fPhone: "आपका मोबाइल नंबर *", fArea: "इलाके का नाम (ज़रूरी नहीं)",
     fLoc: "दुकान की लोकेशन *", useLoc: "मेरी लोकेशन लें", locSet: "लोकेशन सेट हो गई", locFail: "लोकेशन नहीं मिली। लोकेशन की अनुमति दें और फिर कोशिश करें।",
     fPrice: "कीमत * (जैसे ₹349 प्रति पीस, शुरुआती ₹500, कीमत के लिए कॉल करें)", fHead: "हेडलाइन * (आपके ऑफ़र के बारे में एक लाइन)",
     fKw: "खोज शब्द (वैकल्पिक, जैसे टिफ़िन, डब्बा)", fIcon: "आइकन", preview: "झलक", submit: "विज्ञापन डालें", save: "बदलाव सेव करें",
@@ -350,7 +350,7 @@ export const PT = {
     guestLimit: "आज आप 3 विज्ञापन भेज चुके हैं। कल फिर कोशिश करें या हमसे संपर्क करें।"
   },
   mr: {
-    photoLbl: "फोटो (ऐच्छिक)", photoAdd: "फोटो जोडा", photoChange: "फोटो बदला", photoRemove: "फोटो काढा", photoNote: "नवीन फोटो दिसण्यापूर्वी आम्ही तो तपासू.",
+    photoLbl: "फोटो (ऐच्छिक)", photoAdd: "फोटो काढा", photoChange: "पुन्हा काढा", photoRemove: "फोटो हटवा", photoNote: "कॅमेऱ्याने तुमच्या वस्तूचा फोटो काढा. दिसण्यापूर्वी आम्ही तो तपासू.",
     lostLink: "फोन बदलला आणि जाहिराती दिसत नाहीत? इथे दाबा",
     codeLabel: "तुमचा फोन कोड", codeNote: "हा कोड आणि तुमच्या जाहिरातीचे नाव आम्हाला WhatsApp (9860046593) वर पाठवा. आम्ही तुमच्या जाहिराती या फोनवर आणू.", priceHint: "किंमत बदलल्यावर तुमची जाहिरात पुन्हा नवीन दिसेल, 3 दिवसांतून एकदा.",
     phoneOnly: "तुमच्या जाहिराती याच फोनमध्ये सेव्ह आहेत. नंतर बदल करण्यासाठी याच फोनवर \"जाहिरात टाका\" उघडा. प्रत्येक बदल आम्ही तपासून सुरू करू.",
@@ -359,7 +359,7 @@ export const PT = {
     google: "Google ने साइन इन करा", googleNote: "नंतर तुमची जाहिरात तुम्ही स्वतः बदलू शकाल. पहिली जाहिरात मंजूर झाल्यावर नवीन जाहिराती लगेच सुरू होतील.",
     guest: "अकाउंटशिवाय टाका", guestNote: "Gmail ची गरज नाही. प्रत्येक जाहिरात आम्ही तपासून सुरू करू. नंतर याच फोनवरून बदल करू शकता.",
     myAds: "माझ्या जाहिराती", newAd: "नवीन जाहिरात", signedAs: "साइन इन:", signOut: "साइन आउट",
-    fName: "दुकानाचे नाव किंवा तुमचे नाव *", fWhat: "तुम्ही काय करता (उदा. बाळाची काळजी, डबा, शिंपी)", fPhone: "तुमचा मोबाइल नंबर *", fArea: "परिसराचे नाव *",
+    fName: "दुकानाचे नाव किंवा तुमचे नाव *", fWhat: "तुम्ही काय करता किंवा विकता (ऐच्छिक, उदा. डबा, जुना टीव्ही)", fPhone: "तुमचा मोबाइल नंबर *", fArea: "परिसराचे नाव (ऐच्छिक)",
     fLoc: "दुकानाचे लोकेशन *", useLoc: "माझे लोकेशन घ्या", locSet: "लोकेशन सेट झाले", locFail: "लोकेशन मिळाले नाही. परवानगी द्या आणि पुन्हा प्रयत्न करा.",
     fPrice: "किंमत * (उदा. ₹349 प्रति नग, सुरुवात ₹500, किमतीसाठी कॉल करा)", fHead: "हेडलाइन * (तुमच्या ऑफरबद्दल एक ओळ)",
     fKw: "शोध शब्द (ऐच्छिक, उदा. डबा, टिफिन)", fIcon: "आयकॉन", preview: "पूर्वावलोकन", submit: "जाहिरात टाका", save: "बदल सेव्ह करा",
@@ -374,7 +374,7 @@ export const PT = {
     guestLimit: "आज तुम्ही 3 जाहिराती पाठवल्या आहेत. उद्या पुन्हा प्रयत्न करा किंवा आमच्याशी संपर्क करा."
   },
   gu: {
-    photoLbl: "ફોટો (મરજિયાત)", photoAdd: "ફોટો ઉમેરો", photoChange: "ફોટો બદલો", photoRemove: "ફોટો કાઢો", photoNote: "નવો ફોટો દેખાય તે પહેલાં અમે તેને તપાસીશું.",
+    photoLbl: "ફોટો (મરજિયાત)", photoAdd: "ફોટો પાડો", photoChange: "ફરી પાડો", photoRemove: "ફોટો કાઢો", photoNote: "કેમેરાથી તમારી વસ્તુનો ફોટો પાડો. દેખાય તે પહેલાં અમે તેને તપાસીશું.",
     lostLink: "ફોન બદલ્યો અને જાહેરાતો દેખાતી નથી? અહીં દબાવો",
     codeLabel: "તમારો ફોન કોડ", codeNote: "આ કોડ અને તમારી જાહેરાતનું નામ અમને WhatsApp (9860046593) પર મોકલો. અમે તમારી જાહેરાતો આ ફોન પર લાવીશું.", priceHint: "કિંમત બદલવાથી તમારી જાહેરાત ફરી નવી દેખાશે, 3 દિવસમાં એક વાર.",
     phoneOnly: "તમારી જાહેરાતો આ જ ફોનમાં સેવ છે. પછી બદલવા માટે આ જ ફોન પર \"જાહેરાત મૂકો\" ખોલો. દરેક ફેરફાર અમે તપાસીને ચાલુ કરીશું.",
@@ -383,7 +383,7 @@ export const PT = {
     google: "Google થી સાઇન ઇન કરો", googleNote: "પછીથી તમે તમારી જાહેરાત જાતે બદલી શકશો. પહેલી જાહેરાત મંજૂર થયા પછી નવી જાહેરાતો તરત ચાલુ થશે.",
     guest: "એકાઉન્ટ વગર મૂકો", guestNote: "Gmail ની જરૂર નથી. દરેક જાહેરાત અમે તપાસીને ચાલુ કરીશું. પછી આ જ ફોનથી બદલી શકો છો.",
     myAds: "મારી જાહેરાતો", newAd: "નવી જાહેરાત", signedAs: "સાઇન ઇન:", signOut: "સાઇન આઉટ",
-    fName: "દુકાનનું નામ અથવા તમારું નામ *", fWhat: "તમે શું કરો છો (દા.ત. બાળકની સંભાળ, ટિફિન, દરજી)", fPhone: "તમારો મોબાઇલ નંબર *", fArea: "વિસ્તારનું નામ *",
+    fName: "દુકાનનું નામ અથવા તમારું નામ *", fWhat: "તમે શું કરો છો કે વેચો છો (મરજિયાત, દા.ત. ટિફિન, જૂનું ટીવી)", fPhone: "તમારો મોબાઇલ નંબર *", fArea: "વિસ્તારનું નામ (મરજિયાત)",
     fLoc: "દુકાનનું લોકેશન *", useLoc: "મારું લોકેશન લો", locSet: "લોકેશન સેટ થયું", locFail: "લોકેશન મળ્યું નહીં. મંજૂરી આપો અને ફરી પ્રયત્ન કરો.",
     fPrice: "કિંમત * (દા.ત. ₹349 દરેક, શરૂઆત ₹500, કિંમત માટે કૉલ કરો)", fHead: "હેડલાઇન * (તમારી ઓફર વિશે એક લાઇન)",
     fKw: "શોધ શબ્દો (વૈકલ્પિક, દા.ત. ટિફિન)", fIcon: "આઇકન", preview: "પૂર્વાવલોકન", submit: "જાહેરાત મૂકો", save: "ફેરફાર સેવ કરો",

@@ -1,5 +1,5 @@
 // My Local AD service worker: network first, so new uploads show at once; cache only as offline fallback
-const CACHE = "mla-v18";
+const CACHE = "mla-v19";
 const SHELL = ["./", "index.html", "shared.js", "post.js", "photo.js", "firebase-config.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

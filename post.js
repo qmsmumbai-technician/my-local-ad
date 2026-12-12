@@ -99,6 +99,7 @@ function draw() {
   shell(`${user ? signedLine() : `<div class="hint2" style="margin-top:0">${esc(p.guestNote)}</div>`}
     <label class="pl">${esc(p.fName)}</label><input class="pi" id="f-name" maxlength="60" value="${esc(a.name || "")}">
     <label class="pl">${esc(p.fWhat)}</label><input class="pi" id="f-what" maxlength="60" value="${esc(a.what || "")}">
+    <label class="pl">${esc(p.photoLbl)}</label><div id="phBox"></div>
     <label class="pl">${esc(p.fPhone)}</label><input class="pi" id="f-phone" inputmode="numeric" maxlength="10" value="${esc(a.phone || "")}">
     <label class="pl">${esc(p.fArea)}</label><input class="pi" id="f-area" maxlength="40" value="${esc(a.area || "")}">
     <label class="pl">${esc(p.fLoc)}</label><button class="b bw" id="f-loc" type="button" style="width:100%;padding:10px 0"><i class="ti ti-current-location" aria-hidden="true"></i> ${esc(p.useLoc)}</button>
@@ -106,14 +107,13 @@ function draw() {
     <label class="pl">${esc(p.fPrice)}</label><input class="pi" id="f-price" maxlength="50" value="${esc(a.priceText || "")}">${editing ? `<div class="hint2" style="margin-top:2px">${esc(p.priceHint)}</div>` : ""}
     <label class="pl">${esc(p.fHead)}</label><input class="pi" id="f-head" maxlength="120" value="${esc(a.headline || "")}">
     <label class="pl">${esc(WHERE_Q[C.lang] || WHERE_Q.en)}</label><select class="pi" id="f-where"><option value="">—</option>${Object.entries(WHERE).map(([k, w]) => `<option value="${k}" ${k === a.where ? "selected" : ""}>${esc(w[C.lang] || w.en)}</option>`).join("")}</select>
-    <label class="pl">${esc(p.photoLbl)}</label><div id="phBox"></div>
     <div class="ph3" style="margin-top:16px">${esc(p.preview)}</div><div id="pPrev"></div>
     <div class="perr" id="pErr"></div>
     <button class="b bc" id="pSubmit" style="width:100%;padding:13px 0;font-size:16px;margin-top:8px">${esc(editing ? p.save : p.submit)}</button>`);
   if (user) bindSignOut();
   const prev = () => {
     const d = readForm();
-    $("pPrev").innerHTML = cardHtml({ ...d, id: "pv", hasPhoto: !!(photoNew || (photoOld && !photoRemove)), name: d.name || "…", headline: d.headline || "…", priceText: d.priceText || "…", area: d.area || "…" }, null, T[C.lang]);
+    $("pPrev").innerHTML = cardHtml({ ...d, id: "pv", hasPhoto: !!(photoNew || (photoOld && !photoRemove)), name: d.name || "…", headline: d.headline || "…", priceText: d.priceText || "…", area: d.area }, null, T[C.lang]);
   };
   box().querySelectorAll(".pi").forEach(el => el.addEventListener("input", prev));
   $("f-where").addEventListener("change", prev);
@@ -131,10 +131,10 @@ function drawPhotoBox() {
   const p = P(), box2 = $("phBox"); if (!box2) return;
   const shown = photoNew || (photoRemove ? null : photoOld);
   box2.innerHTML = `${shown ? `<img src="${shown}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px">` : ""}
-    <div class="row" style="gap:6px"><button class="b bw" id="phPick" type="button" style="flex:1;padding:9px 0"><i class="ti ti-camera" aria-hidden="true"></i> ${esc(shown ? p.photoChange : p.photoAdd)}</button>
+    <div class="row" style="gap:6px"><button class="b bw" id="phPick" type="button" style="flex:1;padding:9px 0"><i class="ti ti-camera" aria-hidden="true" style="font-size:18px"></i> ${esc(shown ? p.photoChange : p.photoAdd)}</button>
     ${shown ? `<button class="b bw" id="phDel" type="button" style="flex:1;padding:9px 0"><i class="ti ti-trash" aria-hidden="true"></i> ${esc(p.photoRemove)}</button>` : ""}</div>
     <div class="hint2" style="margin-top:4px">${esc(p.photoNote)}</div>`;
-  $("phPick").onclick = async () => { const d = await pickPhoto(C.lang); if (d) { photoNew = d; photoRemove = false; drawPhotoBox(); const pv = $("pPrev"); if (pv) $("f-name").dispatchEvent(new Event("input")); } };
+  $("phPick").onclick = async () => { const d = await pickPhoto(C.lang, { camera: true }); if (d) { photoNew = d; photoRemove = false; drawPhotoBox(); const pv = $("pPrev"); if (pv) $("f-name").dispatchEvent(new Event("input")); } };
   if ($("phDel")) $("phDel").onclick = () => { photoNew = null; photoRemove = true; drawPhotoBox(); $("f-name").dispatchEvent(new Event("input")); };
 }
 
@@ -205,7 +205,6 @@ async function submit() {
   const miss = [];
   if (!d.name) miss.push(p.fName.replace(" *", ""));
   if (!/^\d{10}$/.test(d.phone)) miss.push(p.fPhone.replace(" *", ""));
-  if (!d.area) miss.push(p.fArea.replace(" *", ""));
   if (!loc) miss.push(p.fLoc.replace(" *", ""));
   if (!d.priceText) miss.push(p.fPrice.split(" *")[0]);
   if (!d.headline) miss.push(p.fHead.split(" *")[0]);

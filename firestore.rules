@@ -1,5 +1,5 @@
 rules_version = '2';
-// My Local AD - Firestore security rules (v14)
+// My Local AD - Firestore security rules (v15)
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -18,7 +18,7 @@ service cloud.firestore {
         && d.what is string && d.what.size() <= 60
         && d.headline is string && d.headline.size() > 0 && d.headline.size() <= 120
         && d.priceText is string && d.priceText.size() > 0 && d.priceText.size() <= 50
-        && d.area is string && d.area.size() > 0 && d.area.size() <= 40
+        && d.area is string && d.area.size() <= 40
         && d.keywords is string && d.keywords.size() <= 150
         && d.icon is string && d.icon.size() <= 40
         && d.lang in ['en', 'hi', 'mr', 'gu']
