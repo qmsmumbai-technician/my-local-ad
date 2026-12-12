@@ -328,8 +328,8 @@ $("dlImg").onclick = () => {
 $("openChat").onclick = () => open(`https://wa.me/91${lastPhone}?text=${encodeURIComponent(lastMsg)}`, "_blank");
 
 $("bPub").onclick = async () => {
-  if (!editId || !["waiting", "paused", "live", "pending", "rejected"].includes(editStatus)) { $("ferr").textContent = "Send it to the seller first, and publish after they reply YES."; return; }
-  const a = await save("live"); if (!a) return;
+  // publish straight away, also from a draft or a new ad (the admin already has the seller's go-ahead)
+  const a = await save("live"); if (!a) { $("ferr").scrollIntoView({ block: "center" }); return; }
   const orig = ads.find(x => x.id === editId);
   if (orig && orig.ownerUid) await trustSeller(orig);
   toast("Published · now in the feed");
@@ -372,7 +372,7 @@ function drawList() {
   $("list").innerHTML = (pend.length ? `<div class="qbar"><input type="checkbox" class="ck" id="ckAll"><span style="font-size:13px">Select all (${pend.length})</span><button class="sm pri" id="apAll" style="margin-left:auto">Approve checked</button><button class="sm" id="rjAll">Reject checked</button></div>` : "") +
     (list.length ? list.map(a => `<div class="list-item">
     <div class="row">${a.status === "pending" ? `<input type="checkbox" class="ck" data-ck="${esc(a.id)}">` : ""}<b>${esc(a.name)}</b>${a.test ? ` <span class="pill" style="background:#EEE;color:#555">TEST</span>` : ""}<span class="pill s-${esc(a.status)}" style="margin-left:auto">${names[a.status] || esc(a.status)}</span></div>
-    ${a.status === "pending" ? `<div style="margin:8px 0">${cardHtml(a, null, T.en)}</div>${a.hasPhoto ? `<div class="hint" style="margin:0 0 4px"><b>New photo, check it before approving:</b></div><img data-ph="${esc(a.id)}" alt="" style="width:100%;max-width:360px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#eee;display:block;margin-bottom:6px">` : ""}` : `<div class="hint">${esc(a.what)} · ${esc(a.area)} · ${esc(a.priceText)}${a.hasPhoto ? " · 📷" : ""}</div>`}
+    ${a.status === "pending" ? `<div style="margin:8px 0">${cardHtml(a, null, T.en)}</div>${a.hasPhoto ? `<div class="hint" style="margin:0 0 4px"><b>New photo, check it before approving:</b></div><img data-ph="${esc(a.id)}" alt="" style="width:100%;max-width:360px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#eee;display:block;margin-bottom:6px">` : ""}` : `<div class="hint">${[a.what, a.area, a.priceText].filter(Boolean).map(esc).join(" · ")}${a.hasPhoto ? " · 📷" : ""}</div>`}
     <div class="hint">${esc(a.plan || "Free")}${a.planEnds ? " · ends " + esc(a.planEnds) : ""}${a.expiresAt ? " · expires " + esc(new Date(toMillis(a.expiresAt)).toLocaleDateString("en-IN")) : ""} · ${esc(LANGS[a.lang] || "")} · ${esc(a.phone)}</div>
     <div class="hint">${by(a)}${(a.reportCount || 0) > 0 ? ` · <b style="color:#A32D2D">${a.reportCount} reports${a.reportCount >= 5 ? " (hidden from customers)" : ""}</b>` : ""}</div>
     <div class="acts">
