@@ -1,4 +1,5 @@
 // My Local AD - "Post your ad" screen (sellers post themselves)
+import { pickPhoto } from "./photo.js";
 import { PT, T, WHERE, WHERE_Q, esc, cardHtml, hasBlockedWord, toMillis, autoIcon, round3 } from "./shared.js";
 
 let C = null;          // context from index.html: { app, db, fs, lang, toast, isDemo, onClose }
@@ -9,6 +10,8 @@ const isAnon = () => !!(user && user.isAnonymous);
 let mode = "choose";   // choose | list | form | guest
 let editing = null;    // ad being edited (signed-in sellers)
 let loc = null;        // {lat,lng}
+let photoNew = null, photoOld = null, photoRemove = false; // data URLs; a new photo always waits for approval
+function resetPhoto() { photoNew = null; photoOld = null; photoRemove = false; }
 const $ = id => document.getElementById(id);
 const P = () => PT[C.lang] || PT.en;
 const DAY = 864e5;
@@ -86,7 +89,7 @@ function draw() {
       <div class="perr" id="pErr">${esc(loadErr)}</div>${items}${isAnon() ? `<div id="pLost" style="margin-top:14px">${showCode ? codeBox() : `<button class="sb" id="pLostB" style="border:none;background:none;padding:0;text-decoration:underline;color:#8A4B12">${esc(p.lostLink)}</button>`}</div>` : ""}`);
     bindSignOut();
     if ($("pLostB")) $("pLostB").onclick = () => { showCode = true; $("pLost").innerHTML = codeBox(); };
-    $("pNew").onclick = () => { if (myAds.length >= 3) { $("pErr").textContent = p.limit; return; } editing = null; loc = null; mode = "form"; draw(); };
+    $("pNew").onclick = () => { if (myAds.length >= 3) { $("pErr").textContent = p.limit; return; } editing = null; loc = null; resetPhoto(); mode = "form"; draw(); };
     box().querySelectorAll("[data-m]").forEach(b => b.onclick = () => mineAction(b));
     return;
   }
@@ -103,13 +106,14 @@ function draw() {
     <label class="pl">${esc(p.fPrice)}</label><input class="pi" id="f-price" maxlength="50" value="${esc(a.priceText || "")}">${editing ? `<div class="hint2" style="margin-top:2px">${esc(p.priceHint)}</div>` : ""}
     <label class="pl">${esc(p.fHead)}</label><input class="pi" id="f-head" maxlength="120" value="${esc(a.headline || "")}">
     <label class="pl">${esc(WHERE_Q[C.lang] || WHERE_Q.en)}</label><select class="pi" id="f-where"><option value="">—</option>${Object.entries(WHERE).map(([k, w]) => `<option value="${k}" ${k === a.where ? "selected" : ""}>${esc(w[C.lang] || w.en)}</option>`).join("")}</select>
+    <label class="pl">${esc(p.photoLbl)}</label><div id="phBox"></div>
     <div class="ph3" style="margin-top:16px">${esc(p.preview)}</div><div id="pPrev"></div>
     <div class="perr" id="pErr"></div>
     <button class="b bc" id="pSubmit" style="width:100%;padding:13px 0;font-size:16px;margin-top:8px">${esc(editing ? p.save : p.submit)}</button>`);
   if (user) bindSignOut();
   const prev = () => {
     const d = readForm();
-    $("pPrev").innerHTML = cardHtml({ ...d, id: "pv", name: d.name || "…", headline: d.headline || "…", priceText: d.priceText || "…", area: d.area || "…" }, null, T[C.lang]);
+    $("pPrev").innerHTML = cardHtml({ ...d, id: "pv", hasPhoto: !!(photoNew || (photoOld && !photoRemove)), name: d.name || "…", headline: d.headline || "…", priceText: d.priceText || "…", area: d.area || "…" }, null, T[C.lang]);
   };
   box().querySelectorAll(".pi").forEach(el => el.addEventListener("input", prev));
   $("f-where").addEventListener("change", prev);
@@ -120,7 +124,18 @@ function draw() {
       () => { $("locHint").textContent = p.locFail; }, { enableHighAccuracy: true, timeout: 15000 });
   };
   $("pSubmit").onclick = submit;
+  drawPhotoBox();
   prev();
+}
+function drawPhotoBox() {
+  const p = P(), box2 = $("phBox"); if (!box2) return;
+  const shown = photoNew || (photoRemove ? null : photoOld);
+  box2.innerHTML = `${shown ? `<img src="${shown}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px">` : ""}
+    <div class="row" style="gap:6px"><button class="b bw" id="phPick" type="button" style="flex:1;padding:9px 0"><i class="ti ti-camera" aria-hidden="true"></i> ${esc(shown ? p.photoChange : p.photoAdd)}</button>
+    ${shown ? `<button class="b bw" id="phDel" type="button" style="flex:1;padding:9px 0"><i class="ti ti-trash" aria-hidden="true"></i> ${esc(p.photoRemove)}</button>` : ""}</div>
+    <div class="hint2" style="margin-top:4px">${esc(p.photoNote)}</div>`;
+  $("phPick").onclick = async () => { const d = await pickPhoto(C.lang); if (d) { photoNew = d; photoRemove = false; drawPhotoBox(); const pv = $("pPrev"); if (pv) $("f-name").dispatchEvent(new Event("input")); } };
+  if ($("phDel")) $("phDel").onclick = () => { photoNew = null; photoRemove = true; drawPhotoBox(); $("f-name").dispatchEvent(new Event("input")); };
 }
 
 function signedLine() {
@@ -203,23 +218,42 @@ async function submit() {
     if (editing) {
       // trusted sellers stay live, unless they change the phone number or name (bait and switch check)
       const keepLive = editing.status === "live" && trusted() && content.phone === editing.phone && content.name === editing.name;
-      const status = editing.status === "paused" ? "paused" : keepLive ? "live" : "pending";
+      const photoChanged = !!photoNew, photoGone = !photoNew && photoRemove && !!editing.hasPhoto;
+      const status = photoChanged ? "pending" : editing.status === "paused" ? "paused" : keepLive ? "live" : "pending"; // a new photo always waits for approval
       // any price change counts as new, but the badge comes back at most once every 3 days
       const lastDrop = toMillis(editing.dropAt), canBadge = !lastDrop || Date.now() - lastDrop > 3 * DAY;
       const extra = canBadge && (editing.priceText || "").trim() !== content.priceText.trim() ? { dropAt: fs.serverTimestamp(), prevPrice: editing.priceText || "" } : {};
-      await fs.updateDoc(fs.doc(db, "ads", editing.id), { ...content, ...extra, status, updatedAt: fs.serverTimestamp() });
+      const upd = { ...content, ...extra, status, updatedAt: fs.serverTimestamp() };
+      if (photoChanged) { upd.hasPhoto = true; upd.photoAt = fs.serverTimestamp(); }
+      if (photoGone) upd.hasPhoto = false;
+      if (photoChanged) {
+        const batch = fs.writeBatch(db);
+        batch.update(fs.doc(db, "ads", editing.id), upd);
+        batch.set(fs.doc(db, "adPhotos", editing.id), { data: photoNew, at: fs.serverTimestamp() });
+        await batch.commit();
+      } else {
+        await fs.updateDoc(fs.doc(db, "ads", editing.id), upd);
+        if (photoGone) try { await fs.deleteDoc(fs.doc(db, "adPhotos", editing.id)); } catch (e) { console.warn(e); }
+      }
       if (editing.status === "live" && status !== "live") await markGone(editing.id);
       C.toast(status === "live" ? p.saved : p.sentPending);
     } else {
       const used = new Set(myAds.map(a => a.id));
       const slot = [1, 2, 3].map(i => `${user.uid}_${i}`).find(id => !used.has(id));
       if (!slot || myAds.length >= 3) { err.textContent = p.limit; btn.disabled = false; return; }
-      const status = trusted() ? "live" : "pending";
-      await fs.setDoc(fs.doc(db, "ads", slot), { ...content, status, ownerUid: user.uid, ...(isAnon() ? { guest: true } : {}), plan: "Free", repeats: 1, verified: false, reportCount: 0,
-        createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp(), expiresAt: fs.Timestamp.fromMillis(Date.now() + 30 * DAY) });
+      const status = trusted() && !photoNew ? "live" : "pending"; // an ad with a photo always waits for approval
+      const adDoc = { ...content, status, ownerUid: user.uid, ...(isAnon() ? { guest: true } : {}), plan: "Free", repeats: 1, verified: false, reportCount: 0,
+        createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp(), expiresAt: fs.Timestamp.fromMillis(Date.now() + 30 * DAY) };
+      if (photoNew) {
+        adDoc.hasPhoto = true; adDoc.photoAt = fs.serverTimestamp();
+        const batch = fs.writeBatch(db);
+        batch.set(fs.doc(db, "ads", slot), adDoc);
+        batch.set(fs.doc(db, "adPhotos", slot), { data: photoNew, at: fs.serverTimestamp() });
+        await batch.commit();
+      } else await fs.setDoc(fs.doc(db, "ads", slot), adDoc);
       C.toast(status === "live" ? p.sentLive : p.sentPending);
     }
-    editing = null; loc = null; await loadMine(); mode = "list"; draw();
+    editing = null; loc = null; resetPhoto(); await loadMine(); mode = "list"; draw();
   } catch (e) { console.error(e); err.textContent = p.err; btn.disabled = false; }
 }
 
@@ -233,7 +267,11 @@ async function mineAction(b) {
   const p = P(), id = b.dataset.id, a = myAds.find(x => x.id === id), { fs, db } = C;
   if (!a) return;
   try {
-    if (b.dataset.m === "edit") { editing = a; loc = null; mode = "form"; draw(); return; }
+    if (b.dataset.m === "edit") {
+      editing = a; loc = null; resetPhoto(); mode = "form"; draw();
+      if (a.hasPhoto) try { const ph = await fs.getDoc(fs.doc(db, "adPhotos", a.id)); if (ph.exists() && editing === a) { photoOld = ph.data().data || null; drawPhotoBox(); } } catch (e) { console.warn(e); }
+      return;
+    }
     if (b.dataset.m === "pause") { await fs.updateDoc(fs.doc(db, "ads", id), { status: "paused", updatedAt: fs.serverTimestamp() }); await markGone(id); }
     if (b.dataset.m === "resume") await fs.updateDoc(fs.doc(db, "ads", id), { status: "live", updatedAt: fs.serverTimestamp() });
     if (b.dataset.m === "renew") {
@@ -244,6 +282,7 @@ async function mineAction(b) {
     if (b.dataset.m === "del") {
       if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = p.delSure; setTimeout(() => { b.dataset.sure = ""; b.textContent = p.del; }, 4000); return; }
       if (a.status === "live") await markGone(id); // before deleting: the rule checks the owner on the ad
+      if (a.hasPhoto) try { await fs.deleteDoc(fs.doc(db, "adPhotos", id)); } catch (e) { console.warn(e); }
       await fs.deleteDoc(fs.doc(db, "ads", id));
     }
     await loadMine(); draw();

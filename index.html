@@ -424,6 +424,7 @@ function openDetail(a0) {
     <div class="row" style="margin-top:12px"><div class="logo" style="width:48px;height:48px;font-size:28px"><i class="ti ${esc(a.icon || "ti-building-store")}" aria-hidden="true"></i></div>
     <div style="min-width:0"><div style="font-size:22px;font-weight:700;line-height:1.2">${esc(a.name)}</div><div style="font-size:13.5px">${esc(a.what)}</div></div></div></div>
   <div class="dbody">
+    ${a.hasPhoto ? `<img id="detPh" alt="${esc(a.name)}" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:#F3E3D1;display:block;margin-bottom:12px;cursor:zoom-in">` : ""}
     <div style="font-size:17px;line-height:1.45">${esc(a.headline)}</div>
     <div class="pr" style="font-size:30px;margin-top:10px">${esc(a.priceText)}</div>
     <div class="small">
@@ -440,6 +441,25 @@ function openDetail(a0) {
   history.pushState({ det: 1 }, "");
   $("bk").onclick = () => history.back();
   $("det").querySelectorAll("[data-act]").forEach(b => b.onclick = () => act(a, b.dataset.act));
+  if (a.hasPhoto) showPhoto(a0);
+}
+// ad photos: loaded only when the ad is opened (1 read), kept for this visit
+const photoCache = {};
+async function showPhoto(a) {
+  const im = $("detPh"); if (!im) return;
+  const key = a.id + "_" + (a.photoAt || 0);
+  if (!photoCache[key] && db && fs) {
+    try { const ph = await fs.getDoc(fs.doc(db, "adPhotos", a.id)); if (ph.exists()) photoCache[key] = ph.data().data; } catch (e) { console.warn("photo", e); }
+  }
+  if (!photoCache[key]) { im.remove(); return; }
+  im.src = photoCache[key];
+  im.onclick = () => { // full screen: tap anywhere to close
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;z-index:70;background:#000;display:flex;align-items:center;justify-content:center";
+    ov.innerHTML = `<img src="${photoCache[key]}" alt="" style="max-width:100%;max-height:100%;object-fit:contain"><button aria-label="Close" style="position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:22px"><i class="ti ti-x"></i></button>`;
+    ov.onclick = () => ov.remove();
+    document.body.appendChild(ov);
+  };
 }
 function closeDetail() { $("det").style.display = "none"; detailOpen = false; pausedUntil = performance.now() + 1500; }
 addEventListener("popstate", () => { if (sheetOpen) closeSheet(); else if (detailOpen) closeDetail(); else if ($("post").style.display === "flex") closePostScreen(); });

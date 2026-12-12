@@ -1,5 +1,5 @@
 rules_version = '2';
-// My Local AD - Firestore security rules (v13)
+// My Local AD - Firestore security rules (v14)
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -50,7 +50,9 @@ service cloud.firestore {
         || (signedIn() && notBlocked()
             && id in [request.auth.uid + '_1', request.auth.uid + '_2', request.auth.uid + '_3']
             && request.resource.data.keys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng', 'where',
-                 'status', 'ownerUid', 'ownerEmail', 'guest', 'plan', 'repeats', 'verified', 'reportCount', 'createdAt', 'updatedAt', 'expiresAt'])
+                 'status', 'ownerUid', 'ownerEmail', 'guest', 'plan', 'repeats', 'verified', 'reportCount', 'createdAt', 'updatedAt', 'expiresAt', 'hasPhoto', 'photoAt'])
+            && (!('photoAt' in request.resource.data) || (request.resource.data.photoAt == request.time && request.resource.data.status == 'pending' && request.resource.data.get('hasPhoto', false) == true))
+            && (request.resource.data.get('hasPhoto', false) == false || 'photoAt' in request.resource.data)
             && request.resource.data.ownerUid == request.auth.uid
             && request.resource.data.get('ownerEmail', '') == ''
             && newAdBasics(request.resource.data) && validAd(request.resource.data)
@@ -61,7 +63,11 @@ service cloud.firestore {
       allow update: if isAdmin()
         // owner edits own ad; untrusted edits go back to pending
         || (signedIn() && notBlocked() && resource.data.get('ownerUid', '') == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng', 'where', 'status', 'updatedAt', 'expiresAt', 'dropAt', 'prevPrice'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'what', 'headline', 'priceText', 'area', 'keywords', 'icon', 'lang', 'phone', 'lat', 'lng', 'where', 'status', 'updatedAt', 'expiresAt', 'dropAt', 'prevPrice', 'hasPhoto', 'photoAt'])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photoAt'])
+                || (request.resource.data.photoAt == request.time && request.resource.data.status == 'pending' && request.resource.data.hasPhoto == true))
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['hasPhoto'])
+                || request.resource.data.diff(resource.data).affectedKeys().hasAny(['photoAt']) || request.resource.data.hasPhoto == false)
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['dropAt', 'prevPrice'])
                 || (request.resource.data.dropAt == request.time && request.resource.data.prevPrice == resource.data.priceText
                     && request.resource.data.priceText != resource.data.priceText
@@ -69,7 +75,7 @@ service cloud.firestore {
             && request.resource.data.updatedAt == request.time
             && validAd(request.resource.data)
             && (request.resource.data.status in ['pending', 'paused']
-                || (request.resource.data.status == 'live' && trusted() && !isAnon()
+                || (request.resource.data.status == 'live' && trusted() && !isAnon() && resource.data.status in ['live', 'paused']
                     && request.resource.data.phone == resource.data.phone && request.resource.data.name == resource.data.name)))
         // anyone: add one report
         || (signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportCount'])
@@ -105,6 +111,20 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
     // customers' phones read this to drop ads that are no longer live (only an ad id and a time)
+    // ad photos (one per ad, 800 x 600 JPEG); a new or changed photo always comes with the ad going back for approval
+    match /adPhotos/{id} {
+      allow read: if isAdmin()
+        || get(/databases/$(database)/documents/ads/$(id)).data.status == 'live'
+        || (signedIn() && get(/databases/$(database)/documents/ads/$(id)).data.get('ownerUid', '') == request.auth.uid);
+      allow create, update: if isAdmin()
+        || (signedIn() && request.resource.data.keys().hasOnly(['data', 'at'])
+            && request.resource.data.data is string && request.resource.data.data.size() < 200000
+            && request.resource.data.at == request.time
+            && getAfter(/databases/$(database)/documents/ads/$(id)).data.get('ownerUid', '') == request.auth.uid
+            && getAfter(/databases/$(database)/documents/ads/$(id)).data.status == 'pending'
+            && getAfter(/databases/$(database)/documents/ads/$(id)).data.get('photoAt', null) == request.time);
+      allow delete: if isAdmin() || (signedIn() && get(/databases/$(database)/documents/ads/$(id)).data.get('ownerUid', '') == request.auth.uid);
+    }
     match /gone/{id} {
       allow read: if true;
       allow create, update: if request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time

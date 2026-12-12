@@ -231,7 +231,7 @@ export function cardHtml(ad0, distKm, t) {
   const tag = esc(ad.area) + (distKm != null ? ` · ${esc(distTxt(distKm, t))}` : "");
   return `<div class="ad" data-id="${esc(ad.id)}">
   <div class="hd"><div class="ic"><i class="ti ${esc(ad.icon === "ti-baby-carriage" ? "ti-baby-bottle" : (ad.icon || "ti-building-store"))}" aria-hidden="true"></i></div>
-    <div class="hdt"><div class="nm">${esc(ad.name)}</div>${ad.what ? `<div class="wt">${esc(ad.what)}</div>` : ""}${WHERE[ad.where] ? `<div class="wt wh"><i class="ti ${WHERE[ad.where].icon}" aria-hidden="true"></i> ${esc(whereLabel(ad.where, t.code || "en"))}</div>` : ""}</div>
+    <div class="hdt"><div class="nm">${esc(ad.name)}${ad0.hasPhoto ? ` <i class="ti ti-camera" style="font-size:.85em;opacity:.8" aria-label="Has photo"></i>` : ""}</div>${ad.what ? `<div class="wt">${esc(ad.what)}</div>` : ""}${WHERE[ad.where] ? `<div class="wt wh"><i class="ti ${WHERE[ad.where].icon}" aria-hidden="true"></i> ${esc(whereLabel(ad.where, t.code || "en"))}</div>` : ""}</div>
     <span class="tag">${tag}</span></div>
   <div class="bd"><div class="bl">${within(ad0.dropAt, 24) ? (isPriceCut(ad0.prevPrice, ad0.priceText) ? `<span class="bdg cut">${esc(t.badgeCut || "PRICE CUT")}</span>` : `<span class="bdg upd">${esc(t.badgeUpd || "NEW PRICE")}</span>`) : within(ad0.createdAt, 24) ? `<span class="bdg">${esc(t.badgeNew || "NEW")}</span>` : ""}<div class="hl">${esc(ad.headline)}</div>
     ${ad0.prevPrice && within(ad0.dropAt, 7 * 24) && isPriceCut(ad0.prevPrice, ad0.priceText) ? `<div class="old">${esc(ad0.prevPrice)}</div>` : ""}<div class="pr">${esc(ad.priceText)}</div></div>
@@ -302,6 +302,7 @@ export function drawCardImage(ad) {
 // ---------- "Post your ad" screen labels ----------
 export const PT = {
   en: {
+    photoLbl: "Photo (optional)", photoAdd: "Add photo", photoChange: "Change photo", photoRemove: "Remove photo", photoNote: "A new photo is checked by us before it shows.",
     lostLink: "Changed your phone and lost your ads? Tap here",
     codeLabel: "Your phone code", codeNote: "Send this code and your ad name to us on WhatsApp (9860046593). We will bring your ads to this phone.", priceHint: "Changing the price shows your ad as new again, once every 3 days.",
     phoneOnly: "Your ads are saved on this phone. To edit them later, open \"Post your ad\" on this same phone. Every change is checked by us before it goes live.",
@@ -325,6 +326,7 @@ export const PT = {
     guestLimit: "You've sent 3 ads today. Please try again tomorrow or contact us."
   },
   hi: {
+    photoLbl: "फ़ोटो (ज़रूरी नहीं)", photoAdd: "फ़ोटो जोड़ें", photoChange: "फ़ोटो बदलें", photoRemove: "फ़ोटो हटाएँ", photoNote: "नई फ़ोटो दिखने से पहले हम उसकी जांच करेंगे।",
     lostLink: "फ़ोन बदला और विज्ञापन नहीं दिख रहे? यहाँ दबाएँ",
     codeLabel: "आपका फ़ोन कोड", codeNote: "यह कोड और अपने विज्ञापन का नाम हमें WhatsApp (9860046593) पर भेजें। हम आपके विज्ञापन इस फ़ोन पर ले आएँगे।", priceHint: "कीमत बदलने पर आपका विज्ञापन फिर से नया दिखेगा, 3 दिन में एक बार।",
     phoneOnly: "आपके विज्ञापन इसी फ़ोन में सेव हैं। बाद में बदलने के लिए इसी फ़ोन पर \"विज्ञापन डालें\" खोलें। हर बदलाव हम जांचकर चालू करेंगे।",
@@ -348,6 +350,7 @@ export const PT = {
     guestLimit: "आज आप 3 विज्ञापन भेज चुके हैं। कल फिर कोशिश करें या हमसे संपर्क करें।"
   },
   mr: {
+    photoLbl: "फोटो (ऐच्छिक)", photoAdd: "फोटो जोडा", photoChange: "फोटो बदला", photoRemove: "फोटो काढा", photoNote: "नवीन फोटो दिसण्यापूर्वी आम्ही तो तपासू.",
     lostLink: "फोन बदलला आणि जाहिराती दिसत नाहीत? इथे दाबा",
     codeLabel: "तुमचा फोन कोड", codeNote: "हा कोड आणि तुमच्या जाहिरातीचे नाव आम्हाला WhatsApp (9860046593) वर पाठवा. आम्ही तुमच्या जाहिराती या फोनवर आणू.", priceHint: "किंमत बदलल्यावर तुमची जाहिरात पुन्हा नवीन दिसेल, 3 दिवसांतून एकदा.",
     phoneOnly: "तुमच्या जाहिराती याच फोनमध्ये सेव्ह आहेत. नंतर बदल करण्यासाठी याच फोनवर \"जाहिरात टाका\" उघडा. प्रत्येक बदल आम्ही तपासून सुरू करू.",
@@ -371,6 +374,7 @@ export const PT = {
     guestLimit: "आज तुम्ही 3 जाहिराती पाठवल्या आहेत. उद्या पुन्हा प्रयत्न करा किंवा आमच्याशी संपर्क करा."
   },
   gu: {
+    photoLbl: "ફોટો (મરજિયાત)", photoAdd: "ફોટો ઉમેરો", photoChange: "ફોટો બદલો", photoRemove: "ફોટો કાઢો", photoNote: "નવો ફોટો દેખાય તે પહેલાં અમે તેને તપાસીશું.",
     lostLink: "ફોન બદલ્યો અને જાહેરાતો દેખાતી નથી? અહીં દબાવો",
     codeLabel: "તમારો ફોન કોડ", codeNote: "આ કોડ અને તમારી જાહેરાતનું નામ અમને WhatsApp (9860046593) પર મોકલો. અમે તમારી જાહેરાતો આ ફોન પર લાવીશું.", priceHint: "કિંમત બદલવાથી તમારી જાહેરાત ફરી નવી દેખાશે, 3 દિવસમાં એક વાર.",
     phoneOnly: "તમારી જાહેરાતો આ જ ફોનમાં સેવ છે. પછી બદલવા માટે આ જ ફોન પર \"જાહેરાત મૂકો\" ખોલો. દરેક ફેરફાર અમે તપાસીને ચાલુ કરીશું.",
